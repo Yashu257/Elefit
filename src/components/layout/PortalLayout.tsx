@@ -1,34 +1,36 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ExternalLink,
+  Globe,
+  Headphones,
   LogOut,
   Menu,
+  RotateCcw,
   Shield,
+  ShieldCheck,
+  Smartphone,
+  Store,
   User,
   X,
 } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { ELEFIT_STORE_INFO } from '../../data/elefitProducts';
 import { EleFitLogo } from '../ui/EleFitLogo';
 
 const NAV_LINKS = [
-  { to: '/', label: 'Overview', end: true },
+  { to: '/', label: 'Challenge', end: true },
   { to: '/leaderboard', label: 'Leaderboard' },
   { to: '/scoring', label: 'Scoring' },
-  { to: '/my-results', label: 'My Results' },
-  { to: '/feedback', label: 'Feedback' },
+  { to: '/products', label: 'Products' },
+  { to: '/about', label: 'About EleFit' },
 ];
 
 export function PortalLayout({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const {
-    displayUnit,
-    setDisplayUnit,
-    session,
-    signOut,
-    canAccessAdmin,
-  } = useAppSettings();
+  const { displayUnit, setDisplayUnit, session, signOut, canAccessAdmin } = useAppSettings();
 
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -40,9 +42,9 @@ export function PortalLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F5F7] text-[#111619]">
-      {/* Dark Charcoal Top Navigation Bar */}
+      {/* Dark Charcoal Top Navigation Bar (Matches Integrated Portal Mockup) */}
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#111619]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           {/* Official EleFit Brand Logo */}
           <Link
             to="/"
@@ -52,8 +54,8 @@ export function PortalLayout({ children }: { children: ReactNode }) {
             <EleFitLogo variant="on-dark" size="md" />
           </Link>
 
-          {/* Center Public Navigation Links (Desktop) */}
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
+          {/* Center Navigation Links (Desktop) */}
+          <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary navigation">
             {NAV_LINKS.map((item) => (
               <NavLink
                 key={item.to}
@@ -61,7 +63,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                 end={item.end}
                 className={({ isActive }) =>
                   `relative px-3.5 py-5 text-sm font-semibold transition ${
-                    isActive ? 'text-white' : 'text-slate-300 hover:text-white'
+                    isActive ? 'text-[#9AE62E]' : 'text-slate-300 hover:text-white'
                   }`
                 }
               >
@@ -93,8 +95,8 @@ export function PortalLayout({ children }: { children: ReactNode }) {
             )}
           </nav>
 
-          {/* Right Controls: KG/LB + Sign In Pill (Desktop) */}
-          <div className="hidden items-center gap-3 md:flex">
+          {/* Right Controls: KG/LB + IN + Sign In + Get the App */}
+          <div className="hidden items-center gap-2.5 lg:flex">
             <div
               className="inline-flex rounded-full border border-white/10 bg-white/[0.06] p-0.5"
               role="group"
@@ -106,7 +108,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                   key={unit}
                   type="button"
                   onClick={() => setDisplayUnit(unit)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase transition ${
+                  className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase transition ${
                     displayUnit === unit
                       ? 'bg-[#9AE62E] text-[#111619]'
                       : 'text-slate-300 hover:text-white'
@@ -117,23 +119,33 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               ))}
             </div>
 
+            <span
+              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300"
+              title="Official EleFit India Store (INR)"
+            >
+              <Globe className="h-3 w-3 text-slate-400" />
+              IN
+            </span>
+
             {session.isAuthenticated ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <Link
                   to={canAccessAdmin ? '/admin' : '/my-results'}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#9AE62E]/35 bg-[#9AE62E]/15 px-3.5 py-1.5 text-xs font-bold text-[#9AE62E] transition hover:bg-[#9AE62E]/25"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#9AE62E]/35 bg-[#9AE62E]/15 px-3 py-1.5 text-xs font-bold text-[#9AE62E] transition hover:bg-[#9AE62E]/25"
                 >
                   {canAccessAdmin ? (
                     <Shield className="h-3.5 w-3.5" />
                   ) : (
                     <User className="h-3.5 w-3.5" />
                   )}
-                  <span>{session.displayName ?? (canAccessAdmin ? 'Admin' : 'My Account')}</span>
+                  <span className="max-w-[110px] truncate">
+                    {session.displayName ?? (canAccessAdmin ? 'Admin' : 'My Account')}
+                  </span>
                 </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-300 transition hover:bg-white/15 hover:text-white"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-slate-300 transition hover:bg-white/15 hover:text-white"
                   title="Sign out"
                   aria-label="Sign out"
                 >
@@ -143,16 +155,25 @@ export function PortalLayout({ children }: { children: ReactNode }) {
             ) : (
               <Link
                 to="/login"
-                className="elefit-neon-btn inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-extrabold transition"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/[0.03] px-4 py-2 text-xs font-bold text-white transition hover:border-white/40 hover:bg-white/10"
               >
-                <User className="h-4 w-4" strokeWidth={2.4} />
                 Sign In
               </Link>
             )}
+
+            <a
+              href={ELEFIT_STORE_INFO.aiCoachUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="elefit-neon-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              Get the App
+            </a>
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex items-center gap-2 md:hidden">
+          {/* Mobile / Tablet Controls */}
+          <div className="flex items-center gap-2 lg:hidden">
             <div className="inline-flex rounded-full border border-white/10 bg-white/[0.07] p-0.5">
               {(['kg', 'lb'] as const).map((unit) => (
                 <button
@@ -180,9 +201,13 @@ export function PortalLayout({ children }: { children: ReactNode }) {
 
         {/* Mobile Slide-Down Menu */}
         {mobileMenuOpen && (
-          <div className="border-t border-white/10 bg-[#111619] px-4 pt-2 pb-5 md:hidden">
+          <div className="border-t border-white/10 bg-[#111619] px-4 pt-2 pb-5 lg:hidden">
             <nav className="space-y-1" aria-label="Mobile navigation">
-              {NAV_LINKS.map((item) => (
+              {[
+                ...NAV_LINKS,
+                { to: '/my-results', label: 'My Results' },
+                { to: '/feedback', label: 'Feedback' },
+              ].map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -218,26 +243,36 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               )}
             </nav>
 
-            <div className="mt-4 border-t border-white/10 pt-4">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-4">
               {session.isAuthenticated ? (
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] py-2.5 text-sm font-semibold text-white"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] py-2.5 text-xs font-bold text-white"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-3.5 w-3.5" />
                   Sign Out
                 </button>
               ) : (
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="elefit-neon-btn flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-extrabold"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/[0.04] py-2.5 text-xs font-bold text-white"
                 >
-                  <User className="h-4 w-4" />
+                  <User className="h-3.5 w-3.5" />
                   Sign In
                 </Link>
               )}
+
+              <a
+                href={ELEFIT_STORE_INFO.aiCoachUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="elefit-neon-btn flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold"
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                Get the App
+              </a>
             </div>
           </div>
         )}
@@ -246,34 +281,99 @@ export function PortalLayout({ children }: { children: ReactNode }) {
       {/* Main Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Consumer Portal Footer */}
+      {/* Dark Charcoal Official Store Trust Footer (Matches Integrated Mockup) */}
       {!isAdminRoute && (
-        <footer className="mt-12 border-t border-slate-200/80 bg-white">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-7 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
-            <div className="flex items-center gap-2.5">
-              <EleFitLogo variant="on-light" size="sm" showWordmark={false} />
-              <span className="font-display font-bold text-slate-800">
-                EleFit Challenge Portal
-              </span>
-              <span className="text-slate-300">·</span>
-              <span className="font-mono text-[11px] text-slate-500">challenges.theelefit.com</span>
+        <footer className="mt-12 border-t border-white/10 bg-[#111619] text-slate-300">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="flex items-center gap-3">
+                <Store className="h-5 w-5 shrink-0 text-[#9AE62E]" />
+                <div>
+                  <p className="text-xs font-bold text-white">Official EleFit Store</p>
+                  <p className="text-[11px] text-slate-400">Authentic EleFit India catalog</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <ShieldCheck className="h-5 w-5 shrink-0 text-[#9AE62E]" />
+                <div>
+                  <p className="text-xs font-bold text-white">Quality &amp; Sustainability</p>
+                  <p className="text-[11px] text-slate-400">Innovation, transparency &amp; trust</p>
+                </div>
+              </div>
+
+              <a
+                href={ELEFIT_STORE_INFO.refundPolicyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center gap-3"
+              >
+                <RotateCcw className="h-5 w-5 shrink-0 text-[#9AE62E]" />
+                <div>
+                  <p className="text-xs font-bold text-white group-hover:text-[#9AE62E]">
+                    15-Day Return Policy
+                  </p>
+                  <p className="text-[11px] text-slate-400">Eligible unworn items</p>
+                </div>
+              </a>
+
+              <a
+                href={ELEFIT_STORE_INFO.contactUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center gap-3"
+              >
+                <Headphones className="h-5 w-5 shrink-0 text-[#9AE62E]" />
+                <div>
+                  <p className="text-xs font-bold text-white group-hover:text-[#9AE62E]">
+                    Customer Support
+                  </p>
+                  <p className="text-[11px] text-slate-400">{ELEFIT_STORE_INFO.supportEmail}</p>
+                </div>
+              </a>
+
+              <div className="flex lg:justify-end">
+                <a
+                  href={ELEFIT_STORE_INFO.homepageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-left transition hover:border-[#9AE62E]/50 hover:bg-white/10 lg:w-auto"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-white">Visit the Main Website</p>
+                    <p className="font-mono text-[11px] text-[#9AE62E]">
+                      {ELEFIT_STORE_INFO.storeLabel}
+                    </p>
+                  </div>
+                  <ExternalLink className="h-4 w-4 shrink-0 text-slate-300" />
+                </a>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <Link to="/leaderboard" className="hover:text-slate-900">
-                Leaderboard
-              </Link>
-              <Link to="/scoring" className="hover:text-slate-900">
-                Scoring
-              </Link>
-              <Link to="/feedback" className="hover:text-slate-900">
-                Feedback
-              </Link>
-              {!session.isAuthenticated && (
-                <Link to="/login" className="font-semibold text-[#2E7D1B] hover:underline">
-                  Sign In
+            <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-white/[0.08] pt-4 text-[11px] text-slate-400 sm:flex-row">
+              <div className="flex items-center gap-2.5">
+                <EleFitLogo variant="on-dark" size="sm" showWordmark={false} />
+                <span className="font-semibold text-slate-300">EleFit Challenge Portal</span>
+                <span className="text-slate-600">·</span>
+                <span className="font-mono">challenges.theelefit.com</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link to="/leaderboard" className="hover:text-white">
+                  Leaderboard
                 </Link>
-              )}
+                <Link to="/scoring" className="hover:text-white">
+                  Scoring
+                </Link>
+                <Link to="/products" className="hover:text-white">
+                  Products
+                </Link>
+                <Link to="/about" className="hover:text-white">
+                  About EleFit
+                </Link>
+                <Link to="/feedback" className="hover:text-white">
+                  Feedback
+                </Link>
+              </div>
             </div>
           </div>
         </footer>

@@ -6,20 +6,19 @@ import {
   Calculator,
   Calendar,
   CheckCircle2,
-  ChevronRight,
   Crown,
   Dumbbell,
+  ExternalLink,
   Flag,
   Flame,
   Layers,
   MessageSquareHeart,
+  Play,
   Scale,
   ShieldCheck,
   Trophy,
-  User,
   Users,
 } from 'lucide-react';
-import { EleFitLogo } from '../components/ui/EleFitLogo';
 import {
   Bar,
   BarChart,
@@ -33,6 +32,8 @@ import { challengeDataService } from '../services';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useAppSettings } from '../context/AppSettingsContext';
 import { ErrorState, PageSkeleton } from '../components/ui/StateViews';
+import { EleFitLogo } from '../components/ui/EleFitLogo';
+import { ELEFIT_PRODUCTS, ELEFIT_STORE_INFO } from '../data/elefitProducts';
 import {
   formatChallengeStatus,
   formatMonthDay,
@@ -59,7 +60,10 @@ function CircularProgressRing({
   const offset = circumference - (clamped / 100) * circumference;
 
   return (
-    <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+    <div
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+    >
       <svg width={size} height={size} className="-rotate-90">
         <circle
           cx={size / 2}
@@ -88,12 +92,10 @@ function CircularProgressRing({
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-display text-lg font-extrabold text-[#111619] tabular-nums leading-none">
+        <span className="font-display text-lg leading-none font-extrabold text-[#111619] tabular-nums">
           {clamped}%
         </span>
-        {label && (
-          <span className="mt-0.5 text-[10px] font-medium text-slate-500">{label}</span>
-        )}
+        {label && <span className="mt-0.5 text-[10px] font-medium text-slate-500">{label}</span>}
       </div>
     </div>
   );
@@ -122,7 +124,7 @@ function MedalCircle({ rank }: { rank: number }) {
 }
 
 export function OverviewPage() {
-  const { displayUnit, session } = useAppSettings();
+  const { displayUnit } = useAppSettings();
   const [podiumMode, setPodiumMode] = useState<'app' | 'infographic'>('app');
 
   const { data, loading, error, reload } = useAsyncData(async () => {
@@ -152,6 +154,7 @@ export function OverviewPage() {
   const { overview, achievements, registry } = data;
   const activeChallenge = registry[0];
   const leaders = podiumMode === 'app' ? overview.topAppLeaders : overview.topInfographicLeaders;
+  const featuredProducts = ELEFIT_PRODUCTS.filter((p) => p.featuredOnOverview);
 
   const rowTint = (rank: number) => {
     if (rank === 1)
@@ -162,22 +165,20 @@ export function OverviewPage() {
   };
 
   return (
-    <div className="pb-6">
-      {/* HERO SECTION — Matches EleFit Reference Design */}
+    <div className="pb-4">
+      {/* HERO SECTION — Matches Integrated EleFit Portal Mockup */}
       <section className="relative overflow-hidden bg-[#111619] text-white">
-        {/* Background Athlete Photography */}
         <div className="absolute inset-0">
           <img
             src="/images/hero-athletes.jpg"
             alt="EleFit Thunder Challenge Athletes"
             className="h-full w-full object-cover object-[78%_10%] sm:object-[72%_12%] lg:object-[right_15%]"
           />
-          {/* Left-side moody charcoal vignette for crisp typography legibility */}
           <div
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(90deg, rgba(13,18,21,0.96) 0%, rgba(13,18,21,0.86) 38%, rgba(13,18,21,0.38) 65%, rgba(13,18,21,0.22) 100%)',
+                'linear-gradient(90deg, rgba(13,18,21,0.96) 0%, rgba(13,18,21,0.88) 40%, rgba(13,18,21,0.40) 68%, rgba(13,18,21,0.22) 100%)',
             }}
           />
           <div
@@ -191,84 +192,73 @@ export function OverviewPage() {
         <div className="relative mx-auto max-w-6xl px-4 pt-9 pb-20 sm:px-6 sm:pt-12 sm:pb-24 lg:px-8 lg:pt-14 lg:pb-28">
           <div className="max-w-xl">
             <div className="inline-flex flex-wrap items-center gap-2.5">
-              <EleFitLogo variant="on-dark" size="md" />
-              <span className="hidden rounded-full border border-[#9AE62E]/35 bg-[#9AE62E]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#9AE62E] sm:inline-flex">
-                {formatChallengeStatus(overview.challenge.status)}
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#9AE62E]/35 bg-[#162018]/90 px-3 py-1 text-xs font-bold text-[#9AE62E]">
+                <img
+                  src="/images/elefit-logo.png"
+                  alt="EleFit"
+                  className="h-4 w-5 rounded-sm bg-white object-contain p-0.5"
+                />
+                EleFit Thunder Challenge
               </span>
             </div>
 
-            <h1 className="mt-3 font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-white sm:text-5xl lg:text-[54px]">
+            <h1 className="mt-3.5 font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-white sm:text-5xl lg:text-[52px]">
               Thunder Challenge —
-              <span className="relative mt-1 block italic text-[#9AE62E]">
+              <span className="mt-1 block italic text-[#9AE62E]">
                 {activeChallenge?.seasonLabel ?? 'Fall 2026'}
-                {/* Subtle neon swoosh matching reference */}
-                <svg
-                  viewBox="0 0 220 14"
-                  className="mt-1 hidden h-3 w-44 sm:block"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M2 10C65 2 155 2 218 8"
-                    stroke="#9AE62E"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                </svg>
               </span>
             </h1>
 
-            <p className="mt-3 hidden max-w-md text-sm leading-relaxed text-slate-300 sm:block">
+            <p className="mt-3 max-w-md text-xs leading-relaxed text-slate-300 sm:text-sm">
               {activeChallenge?.description}
             </p>
 
-            {/* Date Pill */}
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-white backdrop-blur-md sm:text-sm">
-                <Calendar className="h-4 w-4 text-[#9AE62E]" />
+            {/* Date + Live Status Pills */}
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+                <Calendar className="h-3.5 w-3.5 text-[#9AE62E]" />
                 <span>
                   {formatShortDate(overview.challenge.startDate)} –{' '}
                   {formatShortDate(overview.challenge.endDate)}
                 </span>
               </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9AE62E]/40 bg-[#9AE62E]/15 px-3.5 py-1.5 text-xs font-bold text-[#9AE62E]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {formatChallengeStatus(overview.challenge.status)}
+              </span>
+            </div>
+
+            {/* Primary & Secondary Hero CTAs (Matches Mockup) */}
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link
+                to="/leaderboard"
+                className="elefit-neon-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold transition sm:px-6 sm:text-sm"
+              >
+                View Leaderboard
+                <ArrowRight className="h-4 w-4" />
+              </Link>
               <Link
                 to="/scoring"
-                className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-xs font-semibold text-slate-200 backdrop-blur-md transition hover:border-[#9AE62E]/50 hover:text-[#9AE62E] sm:inline-flex"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/35 px-5 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:border-[#9AE62E]/50 hover:text-[#9AE62E] sm:text-sm"
               >
-                <Calculator className="h-3.5 w-3.5 text-[#9AE62E]" />
-                Try Score Calculator
+                <Play className="h-3.5 w-3.5 fill-current" />
+                How Scoring Works
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FLOATING STATS LAYER + MAIN CONTENT */}
+      {/* MAIN PORTAL CONTENT */}
       <div className="relative z-10 mx-auto -mt-12 max-w-6xl space-y-6 px-4 sm:-mt-14 sm:px-6 lg:px-8">
-        {/* DESKTOP FLOATING 5-PART STATS BAR (Matches Desktop Reference) */}
+        {/* DESKTOP FLOATING STATS BAR */}
         <div className="hidden rounded-3xl border border-slate-200/80 bg-white p-4 shadow-lg shadow-slate-900/5 lg:grid lg:grid-cols-12 lg:items-center lg:gap-4">
           <div className="col-span-9 grid grid-cols-4 gap-3">
             {[
-              {
-                icon: Users,
-                value: overview.totalParticipants,
-                label: 'Participants',
-              },
-              {
-                icon: Layers,
-                value: overview.totalSubmissions,
-                label: 'Submissions',
-              },
-              {
-                icon: ShieldCheck,
-                value: overview.approvedSubmissions,
-                label: 'Approved',
-              },
-              {
-                icon: Flag,
-                value: overview.withBothBaselineAndFinal,
-                label: 'Completed Scans',
-              },
+              { icon: Users, value: overview.totalParticipants, label: 'Participants' },
+              { icon: Layers, value: overview.totalSubmissions, label: 'Submissions' },
+              { icon: ShieldCheck, value: overview.approvedSubmissions, label: 'Approved' },
+              { icon: Flag, value: overview.withBothBaselineAndFinal, label: 'Completed Scans' },
             ].map((kpi) => {
               const Icon = kpi.icon;
               return (
@@ -280,7 +270,7 @@ export function OverviewPage() {
                     <Icon className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="font-display text-2xl font-extrabold text-[#111619] tabular-nums leading-none">
+                    <p className="font-display text-2xl leading-none font-extrabold text-[#111619] tabular-nums">
                       {kpi.value}
                     </p>
                     <p className="mt-1 text-xs font-medium text-slate-500">{kpi.label}</p>
@@ -291,7 +281,11 @@ export function OverviewPage() {
           </div>
 
           <div className="col-span-3 flex items-center gap-3.5 border-l border-slate-100 pl-4">
-            <CircularProgressRing percentage={achievements.completionRatePct} size={68} strokeWidth={7} />
+            <CircularProgressRing
+              percentage={achievements.completionRatePct}
+              size={68}
+              strokeWidth={7}
+            />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-[#111619]">Challenge Completion</p>
               <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
@@ -307,12 +301,12 @@ export function OverviewPage() {
           </div>
         </div>
 
-        {/* MOBILE FLOATING PROGRESS CARD + 3-STAT BAR (Matches iPhone Reference) */}
+        {/* MOBILE FLOATING PROGRESS CARD + 3-STAT BAR */}
         <div className="space-y-3 lg:hidden">
           <div className="flex items-center gap-4 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-lg shadow-slate-900/5 sm:p-5">
             <CircularProgressRing
               percentage={achievements.completionRatePct}
-              size={92}
+              size={90}
               strokeWidth={9}
               label="Complete"
             />
@@ -344,7 +338,7 @@ export function OverviewPage() {
                 <div key={item.label} className="flex items-center justify-center gap-2 px-2">
                   <Icon className="h-4 w-4 shrink-0 text-[#4D9E15]" />
                   <div>
-                    <p className="font-display text-base font-extrabold text-[#111619] tabular-nums leading-none">
+                    <p className="font-display text-base leading-none font-extrabold text-[#111619] tabular-nums">
                       {item.value}
                     </p>
                     <p className="mt-0.5 text-[11px] font-medium text-slate-500">{item.label}</p>
@@ -355,9 +349,69 @@ export function OverviewPage() {
           </div>
         </div>
 
-        {/* TWO-COLUMN BENTO: COMMUNITY ACHIEVEMENTS + LEADERBOARD PREVIEW */}
+        {/* 4-CARD CHALLENGE QUICK ACTION BAR (Matches Integrated Mockup) */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Link
+            to="/my-results"
+            className="group flex items-center gap-3 rounded-2xl border border-[#BFE98E] bg-[#EEF9E1]/85 px-4 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#3F8E16] shadow-2xs">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-extrabold text-[#111619]">
+                My Results
+              </p>
+              <p className="truncate text-[11px] font-medium text-[#357A12]">View your progress</p>
+            </div>
+          </Link>
+
+          <Link
+            to="/leaderboard"
+            className="group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16]">
+              <Trophy className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-extrabold text-[#111619]">
+                Leaderboard
+              </p>
+              <p className="truncate text-[11px] text-slate-500">See rankings</p>
+            </div>
+          </Link>
+
+          <Link
+            to="/scoring"
+            className="group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16]">
+              <Calculator className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-extrabold text-[#111619]">Scoring</p>
+              <p className="truncate text-[11px] text-slate-500">How it works</p>
+            </div>
+          </Link>
+
+          <Link
+            to="/feedback"
+            className="group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16]">
+              <MessageSquareHeart className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-extrabold text-[#111619]">
+                Feedback
+              </p>
+              <p className="truncate text-[11px] text-slate-500">Share your experience</p>
+            </div>
+          </Link>
+        </div>
+
+        {/* PRIMARY CHALLENGE DASHBOARD: COMMUNITY ACHIEVEMENTS + LEADERBOARD PREVIEW */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Community Achievements Card */}
           <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6 lg:col-span-6">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -392,7 +446,8 @@ export function OverviewPage() {
                   {achievements.avgBodyFatReductionPts.toFixed(1)}%
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  pts ({achievements.positiveBodyFatReducersCount}/{achievements.completedPairsCount} reduced)
+                  pts ({achievements.positiveBodyFatReducersCount}/
+                  {achievements.completedPairsCount} reduced)
                 </p>
               </div>
 
@@ -405,23 +460,27 @@ export function OverviewPage() {
                   +{formatWeight(achievements.avgPositiveMuscleGainKg, displayUnit, 1)}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  {achievements.positiveMuscleGainersCount} gainers · peak +{achievements.topMuscleGainPct.toFixed(1)}%
+                  {achievements.positiveMuscleGainersCount} gainers · peak +
+                  {achievements.topMuscleGainPct.toFixed(1)}%
                 </p>
               </div>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 text-xs text-slate-500">
               <span>
-                Peak transformations: <strong className="text-slate-700">{achievements.topBodyFatReductionPct.toFixed(1)}% BF</strong> ·{' '}
-                <strong className="text-slate-700">{achievements.topWeightLossPct.toFixed(1)}% Weight</strong>
+                Peak results:{' '}
+                <strong className="text-slate-700">
+                  {achievements.topBodyFatReductionPct.toFixed(1)}% BF
+                </strong>{' '}
+                ·{' '}
+                <strong className="text-slate-700">
+                  {achievements.topWeightLossPct.toFixed(1)}% Weight
+                </strong>
               </span>
-              <span className="font-mono text-[11px] text-slate-400">
-                Actual Fall 2026 data
-              </span>
+              <span className="font-mono text-[11px] text-slate-400">Actual Fall 2026 data</span>
             </div>
           </section>
 
-          {/* Leaderboard Preview Card (Matches Reference) */}
           <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6 lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -507,208 +566,188 @@ export function OverviewPage() {
           </section>
         </div>
 
-        {/* QUICK ACTION NAVIGATION TILES (Matches Mobile 2x2 Grid + Clean Desktop Bar) */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Link
-            to="/leaderboard"
-            className="group flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm sm:px-4"
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16] sm:h-9 sm:w-9">
-                <Trophy className="h-4 w-4" />
-              </div>
-              <span className="truncate font-display text-xs font-bold text-[#111619] sm:text-sm">
-                Leaderboard
+        {/* WEEKLY CHECK-IN MOMENTUM */}
+        <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-extrabold text-[#111619]">
+                Community Check-In Momentum
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {overview.totalSubmissions} verified submissions across baseline, weekly check-ins,
+                and final measurements
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#111619]" />
+                Baseline
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#65C419]" />
+                Weekly
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#9AE62E]" />
+                Final
               </span>
             </div>
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#3F8E16]" />
-          </Link>
+          </div>
 
-          <Link
-            to="/scoring"
-            className="group flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm sm:px-4"
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16] sm:h-9 sm:w-9">
-                <Calculator className="h-4 w-4" />
-              </div>
-              <span className="truncate font-display text-xs font-bold text-[#111619] sm:text-sm">
-                Scoring
-              </span>
-            </div>
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#3F8E16]" />
-          </Link>
+          <div className="mt-4 h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={overview.weeklyActivitySeries}
+                margin={{ top: 6, right: 8, left: -16, bottom: 2 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
+                <XAxis
+                  dataKey="weekLabel"
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  axisLine={{ stroke: '#E5E7EB' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#111619',
+                    border: '1px solid #2A3238',
+                    borderRadius: '12px',
+                    color: '#F8FAFC',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar dataKey="baseline" name="Baseline" stackId="a" fill="#111619" />
+                <Bar dataKey="weekly" name="Weekly Check-In" stackId="a" fill="#65C419" />
+                <Bar
+                  dataKey="final"
+                  name="Final Submission"
+                  stackId="a"
+                  fill="#9AE62E"
+                  radius={[6, 6, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
 
-          <Link
-            to="/my-results"
-            className="group flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm sm:px-4"
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16] sm:h-9 sm:w-9">
-                <BarChart3 className="h-4 w-4" />
-              </div>
-              <span className="truncate font-display text-xs font-bold text-[#111619] sm:text-sm">
-                My Results
-              </span>
-            </div>
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#3F8E16]" />
-          </Link>
-
-          {session.isAuthenticated ? (
-            <Link
-              to="/feedback"
-              className="elefit-green-gradient group flex items-center justify-between gap-2 rounded-2xl px-3.5 py-3.5 text-white shadow-md shadow-lime-900/15 transition hover:brightness-105 sm:px-4"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white sm:h-9 sm:w-9">
-                  <MessageSquareHeart className="h-4 w-4" />
-                </div>
-                <span className="truncate font-display text-xs font-bold sm:text-sm">Feedback</span>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-white/80 transition group-hover:translate-x-0.5" />
-            </Link>
-          ) : (
-            <Link
-              to="/login"
-              className="elefit-green-gradient group flex items-center justify-between gap-2 rounded-2xl px-3.5 py-3.5 text-left text-white shadow-md shadow-lime-900/15 transition hover:brightness-105 sm:px-4"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white sm:h-9 sm:w-9">
-                  <User className="h-4 w-4" />
-                </div>
-                <span className="truncate font-display text-xs font-bold sm:text-sm">Sign In</span>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-white/80 transition group-hover:translate-x-0.5" />
-            </Link>
-          )}
-        </div>
-
-        {/* WEEKLY ACTIVITY CHART + CHALLENGE PROGRESS INSIGHTS */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6 lg:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* EXPLORE ELEFIT PRODUCTS + BRAND LIFESTYLE BANNER (Matches Integrated Mockup) */}
+        <section className="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-12">
+          {/* Left: Authentic EleFit Products Row */}
+          <div className="lg:col-span-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h3 className="font-display text-base font-extrabold text-[#111619]">
-                  Community Check-In Momentum
-                </h3>
+                <h2 className="font-display text-xl font-extrabold text-[#111619]">
+                  Explore EleFit Products
+                </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {overview.totalSubmissions} verified submissions across baseline, weekly
-                  check-ins, and final measurements
+                  Authentic training gear and smart scales from{' '}
+                  <span className="font-semibold text-slate-700">
+                    {ELEFIT_STORE_INFO.storeLabel}
+                  </span>
                 </p>
               </div>
-              <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#111619]" />
-                  Baseline
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#65C419]" />
-                  Weekly
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#9AE62E]" />
-                  Final
-                </span>
+              <div className="flex items-center gap-4">
+                <Link
+                  to="/products"
+                  className="text-xs font-bold text-slate-600 transition hover:text-[#111619]"
+                >
+                  Browse Catalog
+                </Link>
+                <a
+                  href={ELEFIT_STORE_INFO.allProductsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#2E7D1B] transition hover:text-[#1E5611]"
+                >
+                  View All Products
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </a>
               </div>
             </div>
 
-            <div className="mt-4 h-60 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={overview.weeklyActivitySeries}
-                  margin={{ top: 6, right: 8, left: -16, bottom: 2 }}
+            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+              {featuredProducts.map((product) => (
+                <a
+                  key={product.id}
+                  href={product.productUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs transition hover:-translate-y-0.5 hover:border-[#8BE024] hover:shadow-md"
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                  <XAxis
-                    dataKey="weekLabel"
-                    tick={{ fontSize: 11, fill: '#64748B' }}
-                    axisLine={{ stroke: '#E5E7EB' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 11, fill: '#64748B' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#111619',
-                      border: '1px solid #2A3238',
-                      borderRadius: '12px',
-                      color: '#F8FAFC',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="baseline" name="Baseline" stackId="a" fill="#111619" />
-                  <Bar dataKey="weekly" name="Weekly Check-In" stackId="a" fill="#65C419" />
-                  <Bar
-                    dataKey="final"
-                    name="Final Submission"
-                    stackId="a"
-                    fill="#9AE62E"
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </section>
-
-          {/* Prize Split & Multi-Challenge Hub Card */}
-          <section className="flex flex-col justify-between rounded-3xl bg-[#111619] p-6 text-white shadow-sm lg:col-span-4">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#9AE62E]/15 px-3 py-1 text-[11px] font-bold text-[#9AE62E]">
-                <img
-                  src="/images/elefit-logo.png"
-                  alt="EleFit"
-                  className="h-4 w-5 rounded-sm bg-white object-contain p-0.5"
-                />
-                EleFit Challenge Hub
-              </span>
-              <h3 className="mt-3 font-display text-lg font-extrabold">
-                Transparent 50 / 30 / 20 Scoring &amp; Prizes
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                Every rank is backed by approved body-composition scans. Sign in to view your
-                personal metrics or share feedback to shape upcoming EleFit challenges.
-              </p>
-
-              <div className="mt-5 grid grid-cols-3 gap-2">
-                {Object.entries(overview.challenge.prizePot).map(([place, ratio], idx) => (
-                  <div
-                    key={place}
-                    className={`rounded-2xl p-3 text-center ${
-                      idx === 0
-                        ? 'bg-[#9AE62E]/18 ring-1 ring-[#9AE62E]/40'
-                        : 'bg-white/[0.06]'
-                    }`}
-                  >
-                    <p className="text-[10px] font-bold uppercase text-slate-400">{place}</p>
-                    <p className="mt-0.5 font-display text-lg font-extrabold text-white tabular-nums">
-                      {Math.round(ratio * 100)}%
+                  <div>
+                    <div className="flex h-36 items-center justify-center overflow-hidden rounded-xl bg-[#F8FAF6] p-3">
+                      <img
+                        src={product.imageUrl}
+                        alt={product.officialTitle}
+                        loading="lazy"
+                        className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <h3 className="mt-3 font-display text-sm font-extrabold text-[#111619] group-hover:text-[#2E7D1B]">
+                      {product.shortTitle}
+                    </h3>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-500">
+                      {product.tagline}
                     </p>
                   </div>
-                ))}
-              </div>
+
+                  <div className="mt-3 flex items-center justify-between pt-2">
+                    <span className="font-display text-sm font-extrabold text-[#2E7D1B] tabular-nums">
+                      {product.priceDisplay}
+                    </span>
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#EEF9E1] text-[#357A12] transition group-hover:bg-[#9AE62E] group-hover:text-[#111619]">
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Right: EleFit Brand Lifestyle Feature Card (Matches Mockup) */}
+          <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-[#111619] p-6 text-white shadow-lg lg:col-span-4">
+            <div
+              className="pointer-events-none absolute -top-16 -right-16 h-52 w-52 rounded-full opacity-25 blur-3xl"
+              style={{ background: 'radial-gradient(circle, #9AE62E 0%, transparent 70%)' }}
+            />
+            <div className="relative">
+              <EleFitLogo variant="on-dark" size="sm" />
+              <h3 className="mt-5 font-display text-xl leading-snug font-extrabold text-white">
+                More Than a Challenge
+                <span className="block text-[#9AE62E]">It&apos;s a Fitness Lifestyle</span>
+              </h3>
+              <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
+                Discover EleFit&apos;s ecosystem of gym equipment, smart body composition scales,
+                AI coaching, and a community built for lasting progress.
+              </p>
             </div>
 
-            <div className="mt-6 space-y-2 border-t border-white/10 pt-4">
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span>Prize-Qualified (Complete)</span>
-                <span className="font-mono font-bold text-[#9AE62E] tabular-nums">
-                  {overview.prizeQualifiedComplete} / {overview.totalParticipants}
-                </span>
-              </div>
+            <div className="relative mt-6 flex flex-wrap items-center gap-2.5">
               <Link
-                to="/feedback"
-                className="elefit-neon-btn mt-3 flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-extrabold transition"
+                to="/about"
+                className="elefit-neon-btn inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold transition"
               >
-                <MessageSquareHeart className="h-4 w-4" />
-                Share Your Challenge Feedback
+                Explore EleFit
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
+              <a
+                href={ELEFIT_STORE_INFO.homepageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-white/15 hover:text-white"
+              >
+                Official Store
+                <ExternalLink className="h-3 w-3" />
+              </a>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
     </div>
   );

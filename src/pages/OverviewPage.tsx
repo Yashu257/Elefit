@@ -35,7 +35,6 @@ import { ErrorState, PageSkeleton } from '../components/ui/StateViews';
 import { EleFitLogo } from '../components/ui/EleFitLogo';
 import { ELEFIT_PRODUCTS, ELEFIT_STORE_INFO } from '../data/elefitProducts';
 import {
-  formatChallengeStatus,
   formatMonthDay,
   formatNumber,
   formatShortDate,
@@ -213,7 +212,7 @@ export function OverviewPage() {
               {activeChallenge?.description}
             </p>
 
-            {/* Date + Live Status Pills */}
+            {/* Date Pill */}
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
                 <Calendar className="h-3.5 w-3.5 text-[#9AE62E]" />
@@ -222,10 +221,6 @@ export function OverviewPage() {
                   {formatShortDate(overview.challenge.endDate)}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9AE62E]/40 bg-[#9AE62E]/15 px-3.5 py-1.5 text-xs font-bold text-[#9AE62E]">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {formatChallengeStatus(overview.challenge.status)}
-              </span>
             </div>
 
             {/* Primary & Secondary Hero CTAs (Matches Mockup) */}

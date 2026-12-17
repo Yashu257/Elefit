@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-charcoal-950: #0B0E10;
+  --color-charcoal-900: #111619;
+  --color-charcoal-850: #161C20;
+  --color-charcoal-800: #1D2429;
+  --color-elefit-neon: #9AE62E;
+  --color-elefit-lime: #7AD614;
+  --color-elefit-green: #3F8E16;
+  --color-elefit-mint: #EEF9E1;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #111619;
+    background-color: #F3F5F7;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.elefit-neon-btn {
+  background: linear-gradient(135deg, #B4F44B 0%, #7ED919 100%);
+  color: #111619;
+  box-shadow: 0 6px 20px -6px rgba(132, 204, 22, 0.55);
+}
+
+.elefit-neon-btn:hover {
+  background: linear-gradient(135deg, #C2FA5E 0%, #8AE521 100%);
+}
+
+.elefit-green-gradient {
+  background: linear-gradient(135deg, #65C419 0%, #3F9114 100%);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}

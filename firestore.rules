@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// Reference Cloud Firestore Security Rules for challenges.theelefit.com
+// NOTE: Do NOT deploy without explicit approval. Provided as architectural blueprint
+// enforcing server-side data separation between public published results and private records.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // 1. Public challenge metadata (Fall 2026 & future challenges)
+    match /challenges/{challengeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      // Private participant roster records (never expose raw collection publicly)
+      match /participants/{uid} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isAdmin();
+      }
+    }
+
+    // 2. Separate Published Results / Leaderboard Collection (Publicly readable, sanitized)
+    // Contains only approved rank, displayName, opaque publicId, scores, and aggregate KPIs.
+    // Never contains email, raw userId, private measurements, or Firebase Storage scan URLs.
+    match /publishedChallengeResults/{challengeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /leaderboard/{entryId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+
+    // 3. Private body-composition submissions (strictly owner or admin)
+    match /challengeSubmissions/{submissionId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // 4. Participant feedback (authenticated participants can submit; only admins read analytics)
+    match /challengeFeedback/{feedbackId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // 5. Private user profiles
+    match /users/{uid} {
+      allow read, write: if isOwner(uid) || isAdmin();
+    }
+  }
+}

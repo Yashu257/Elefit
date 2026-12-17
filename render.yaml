@@ -1,0 +1,48 @@
+services:
+  # 1. Backend API Web Service (Node.js)
+  - type: web
+    name: elefit-challenge-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: ALLOWED_ORIGINS
+        value: "*"
+      - key: ADMIN_API_KEY
+        generateValue: true
+
+  # 2. Frontend Static Site (React + Vite SPA)
+  - type: web
+    name: elefit-challenge-portal
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: elefit-challenge-api
+          property: host
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: VITE_FIREBASE_PROJECT_ID
+        sync: false
+      - key: VITE_FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: VITE_FIREBASE_MESSAGING_SENDER_ID
+        sync: false
+      - key: VITE_FIREBASE_APP_ID
+        sync: false
+      - key: VITE_ELEFIT_CHALLENGE_ID
+        value: ELBIyxIT0X3bGJC8Pzu9

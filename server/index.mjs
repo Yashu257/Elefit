@@ -108,21 +108,51 @@ function buildPublishedOverview() {
   };
 }
 
+function formatParticipantDisplayName(primaryName, alias) {
+  const cleanPrimary = typeof primaryName === 'string' ? primaryName.trim() : '';
+  const cleanAlias = typeof alias === 'string' ? alias.trim() : '';
+  if (!cleanPrimary && !cleanAlias) return 'EleFit Member';
+  if (!cleanAlias) return cleanPrimary;
+  if (!cleanPrimary) return cleanAlias;
+  const normP = cleanPrimary.replace(/\s+/g, ' ').toLowerCase();
+  const normA = cleanAlias.replace(/\s+/g, ' ').toLowerCase();
+  if (normP === normA || normP.endsWith(`(${normA})`)) return cleanPrimary;
+  return `${cleanPrimary} (${cleanAlias})`;
+}
+
 function buildPublishedLeaderboard() {
+  const participantByUserId = new Map(dataset.participants.map((p) => [p.userId, p]));
+
   return {
     publishedAt: dataset.meta.exportedAt,
     challengeName: dataset.challenge.name,
     scoringNote: dataset.scoring.note,
-    byAppPoints: dataset.leaderboard.byAppPoints.map((e) => ({
-      rank: e.rank,
-      name: e.name,
-      points: e.points,
-    })),
-    byInfographicMethod: dataset.leaderboard.byInfographicMethod.map((e) => ({
-      rank: e.rank,
-      name: e.name,
-      score: e.score,
-    })),
+    byAppPoints: dataset.leaderboard.byAppPoints.map((e) => {
+      const p = participantByUserId.get(e.userId);
+      const alias = e.alias ?? p?.alias ?? null;
+      const displayName = formatParticipantDisplayName(e.name, alias);
+      return {
+        rank: e.rank,
+        name: displayName,
+        displayName,
+        primaryName: e.name,
+        alias: alias && alias.trim().toLowerCase() !== e.name.trim().toLowerCase() ? alias.trim() : null,
+        points: e.points,
+      };
+    }),
+    byInfographicMethod: dataset.leaderboard.byInfographicMethod.map((e) => {
+      const p = participantByUserId.get(e.userId);
+      const alias = e.alias ?? p?.alias ?? null;
+      const displayName = formatParticipantDisplayName(e.name, alias);
+      return {
+        rank: e.rank,
+        name: displayName,
+        displayName,
+        primaryName: e.name,
+        alias: alias && alias.trim().toLowerCase() !== e.name.trim().toLowerCase() ? alias.trim() : null,
+        score: e.score,
+      };
+    }),
   };
 }
 

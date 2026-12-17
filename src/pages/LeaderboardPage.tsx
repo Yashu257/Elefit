@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Crown, Info, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { challengeDataService } from '../services';
 import { useAsyncData } from '../hooks/useAsyncData';
+import { useAppSettings } from '../context/AppSettingsContext';
 import { EmptyState, ErrorState, PageSkeleton } from '../components/ui/StateViews';
 import { CompletionBadge, EligibilityBadge } from '../components/ui/Badges';
 import { formatNumber, formatPercent, formatShortDate } from '../utils/formatters';
@@ -39,13 +40,17 @@ function MedalBadge({ rank }: { rank: number }) {
 }
 
 export function LeaderboardPage() {
-  const { data, loading, error, reload } = useAsyncData(async () => {
-    const [leaderboard, publishedMeta] = await Promise.all([
-      challengeDataService.getLeaderboard(),
-      challengeDataService.getPublishedLeaderboardMeta(),
-    ]);
-    return { leaderboard, publishedMeta };
-  });
+  const { session } = useAppSettings();
+  const { data, loading, error, reload } = useAsyncData(
+    async () => {
+      const [leaderboard, publishedMeta] = await Promise.all([
+        challengeDataService.getLeaderboard(),
+        challengeDataService.getPublishedLeaderboardMeta(),
+      ]);
+      return { leaderboard, publishedMeta };
+    },
+    [session.isAuthenticated, session.role],
+  );
 
   const [mode, setMode] = useState<ScoringMode>('app');
   const [search, setSearch] = useState('');
@@ -58,8 +63,14 @@ export function LeaderboardPage() {
     const q = search.trim().toLowerCase();
 
     return source.filter((row) => {
-      if (q && !row.displayName.toLowerCase().includes(q) && !row.publicId.toLowerCase().includes(q)) {
-        return false;
+      if (q) {
+        const matchesDisplay = row.displayName.toLowerCase().includes(q);
+        const matchesPrimary = row.rawName?.toLowerCase().includes(q) ?? false;
+        const matchesAlias = row.alias?.toLowerCase().includes(q) ?? false;
+        const matchesId = row.publicId.toLowerCase().includes(q);
+        if (!matchesDisplay && !matchesPrimary && !matchesAlias && !matchesId) {
+          return false;
+        }
       }
       if (completionFilter === 'complete' && !(row.hasApprovedBaseline && row.hasApprovedFinal)) {
         return false;
@@ -182,7 +193,9 @@ export function LeaderboardPage() {
                             ? '2nd Place · 30% Pot'
                             : '3rd Place · 20% Pot'}
                       </p>
-                      <h2 className="font-display text-lg font-extrabold">{entry.displayName}</h2>
+                      <h2 className="break-words font-display text-lg leading-snug font-extrabold">
+                        {entry.displayName}
+                      </h2>
                     </div>
                   </div>
                   {isFirst && <Crown className="h-5 w-5 text-[#FCD34D]" />}
@@ -264,8 +277,8 @@ export function LeaderboardPage() {
             <span>
               <strong>Active Methodology:</strong>{' '}
               {mode === 'app'
-                ? 'App Accumulated Points — replays approved check-ins beyond personal best (×10 scale + bonus).'
-                : `Infographic Single Scoring — baseline→final composite (×1 scale, negatives retained). ${leaderboard.unrankedInInfographicCount} baseline-only participants are omitted.`}
+                ? 'Official Baseline → Final Points (×10 scale, weekly check-ins excluded, muscle loss floored at 0).'
+                : `Composite Single Scoring (×1 scale) across verified baseline → final participants. ${leaderboard.unrankedInInfographicCount} unscored / pending participants are omitted.`}
             </span>
           </div>
           {!leaderboard.hasHistoricalRankData && (
@@ -284,7 +297,7 @@ export function LeaderboardPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search participant..."
+              placeholder="Search by name or alias..."
               className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs focus:border-[#65C419] focus:outline-none"
             />
           </div>
@@ -344,11 +357,12 @@ export function LeaderboardPage() {
                     <div className="flex min-w-0 items-center gap-3">
                       <MedalBadge rank={row.rank} />
                       <div className="min-w-0">
-                        <p className="truncate font-display text-sm font-bold text-[#111619]">
+                        <p className="break-words font-display text-sm leading-snug font-bold text-[#111619]">
                           {row.displayName}
                         </p>
                         <p className="whitespace-nowrap text-[11px] text-slate-500">
-                          {row.approvedSubmissionCount} approved check-ins
+                          {row.approvedSubmissionCount} approved
+                          {row.pendingClarification ? ' · Pending Clarification' : ''}
                         </p>
                       </div>
                     </div>
@@ -421,6 +435,11 @@ export function LeaderboardPage() {
                                 <span className="whitespace-nowrap">
                                   {row.approvedSubmissionCount} approved
                                 </span>
+                                {row.pendingClarification && (
+                                  <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                    Pending Clarification
+                                  </span>
+                                )}
                                 {row.usesInterimComparison && (
                                   <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
                                     <Sparkles className="h-2.5 w-2.5" />

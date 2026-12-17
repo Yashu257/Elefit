@@ -15,7 +15,10 @@ import type {
   SanitizedCheckinAward,
   SanitizedSubmission,
 } from '../../types/challenge';
-import { normalizeSourceLabel } from '../../utils/formatters';
+import {
+  normalizeSourceLabel,
+  resolveFirestoreParticipantName,
+} from '../../utils/formatters';
 import { FIRESTORE_COLLECTIONS, getFirebaseEnvConfig } from './firebaseConfig';
 import { getFirebaseDb } from './firebaseApp';
 
@@ -64,7 +67,7 @@ function normalizeMassToKg(val: number | null, unit: string): number | null {
  * `doc.data.bodyFat`, `doc.data.muscleMass`, `doc.data.unit`, `doc.data.photos`, etc.)
  * as well as `raw` / `normalized` / top-level fallback fields.
  */
-function mapFirestoreSubmission(raw: DocumentData, index: number): SanitizedSubmission {
+export function mapFirestoreSubmission(raw: DocumentData, index: number): SanitizedSubmission {
   const dataBlock = asObject(raw.data);
   const rawBlock = asObject(raw.raw);
   const normBlock = asObject(raw.normalized);
@@ -372,22 +375,22 @@ export async function readAuthenticatedParticipantFromFirestore(
 
   const replay = replayApprovedCheckins(baselineSubmission, approvedSubs);
 
-  const storedAppPoints =
-    toNumberOrNull(
-      pData?.appPoints ??
-        pData?.points ??
-        pData?.score ??
-        lbData?.motivationalScore ??
-        lbData?.officialScore,
-    ) ?? replay.totalPoints;
+  const storedAppPoints = toNumberOrNull(
+    pData?.appPoints ??
+      pData?.points ??
+      pData?.score ??
+      lbData?.motivationalScore,
+  );
 
   const storedAppWithBonus =
     toNumberOrNull(pData?.appPointsWithBonus ?? pData?.totalPoints) ??
-    Math.round((storedAppPoints + bonusPoints) * 100) / 100;
+    (storedAppPoints !== null ? Math.round((storedAppPoints + bonusPoints) * 100) / 100 : 0);
 
-  let infographicScore: number | null = toNumberOrNull(pData?.infographicScore);
+  const infographicScore: number | null = toNumberOrNull(
+    pData?.infographicScore ?? lbData?.officialScore,
+  );
+
   let infographicPercents: MetricPercents | null = null;
-
   if (
     baselineSubmission &&
     latestComparisonSubmission &&
@@ -417,30 +420,31 @@ export async function readAuthenticatedParticipantFromFirestore(
           10000,
       ) / 100;
     infographicPercents = { bodyFat: bf, weight: wt, muscle: mm };
-    if (infographicScore === null) {
-      infographicScore = Math.round((0.5 * bf + 0.3 * wt + 0.2 * mm) * 100) / 100;
-    }
   }
 
-  const fullNameFromUser =
-    uData?.firstName && uData?.lastName
-      ? `${String(uData.firstName).trim()} ${String(uData.lastName).trim()}`
-      : uData?.firstName ?? uData?.name ?? uData?.displayName;
+  const storedDisplayPercents: MetricPercents | null =
+    toNumberOrNull(lbData?.bodyFatChangePercent) !== null ||
+    toNumberOrNull(lbData?.weightLossPercent) !== null ||
+    toNumberOrNull(lbData?.muscleGainPercent) !== null
+      ? {
+          bodyFat: toNumberOrNull(lbData?.bodyFatChangePercent) ?? 0,
+          weight: toNumberOrNull(lbData?.weightLossPercent) ?? 0,
+          muscle: toNumberOrNull(lbData?.muscleGainPercent) ?? 0,
+        }
+      : replay.displayPercents;
 
-  const displayName =
-    String(
-      pData?.name ??
-        pData?.displayName ??
-        lbData?.displayName ??
-        fullNameFromUser ??
-        'EleFit Member',
-    ).trim() || 'EleFit Member';
+  const resolvedName = resolveFirestoreParticipantName({
+    participantData: pData,
+    leaderboardData: lbData,
+    userData: uData,
+  });
 
   return {
     publicId: 'MY-RECORD',
-    displayName,
-    rawName: displayName,
-    disambiguatorTag: null,
+    displayName: resolvedName.displayName,
+    rawName: resolvedName.primaryName,
+    alias: resolvedName.alias,
+    disambiguatorTag: resolvedName.alias,
     status: String(pData?.status ?? 'active'),
     eligibleForPrizes,
     disqualified,
@@ -455,11 +459,11 @@ export async function readAuthenticatedParticipantFromFirestore(
     nonApprovedSubmissionCount: nonApprovedSubs.length,
     weeklyCheckInCount: weeklyCheckIns.filter((s) => s.reviewStatus === 'approved').length,
     appRank: toNumberOrNull(pData?.rank ?? pData?.appRank ?? lbData?.rank),
-    appPoints: storedAppPoints,
+    appPoints: storedAppPoints ?? 0,
     appPointsWithBonus: storedAppWithBonus,
     infographicRank: toNumberOrNull(pData?.infographicRank),
     infographicScore,
-    displayPercents: replay.displayPercents,
+    displayPercents: storedDisplayPercents,
     infographicPercents,
     lastSubmissionAt:
       sanitizedSubs.length > 0 ? sanitizedSubs[sanitizedSubs.length - 1].createdAt : null,

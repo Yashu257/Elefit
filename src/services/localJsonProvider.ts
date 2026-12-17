@@ -22,7 +22,9 @@ import type {
   StatusBreakdownItem,
 } from '../types/challenge';
 import {
+  extractDistinctAlias,
   formatMonthDay,
+  formatParticipantDisplayName,
   formatReviewStatus,
   formatSubmissionType,
   normalizeSourceLabel,
@@ -42,45 +44,53 @@ interface IdentityMapping {
   publicId: string;
   displayName: string;
   rawName: string;
+  alias: string | null;
   disambiguatorTag: string | null;
 }
 
 /**
- * Builds deterministic, privacy-safe identities so raw Firebase userIds
- * and email addresses are never exposed in public routes, charts, or UI.
+ * Builds deterministic, privacy-safe identities keyed strictly by stable userId
+ * (never merging participants by name). Dynamically formats EVERY participant with
+ * a distinct alternative name as "Primary Name (Alternative Name)" without duplicating
+ * identical primary/alias values or inventing aliases.
  */
 function buildIdentityMaps(participants: RawParticipant[]): {
   byUserId: Map<string, IdentityMapping>;
   userIdByPublicId: Map<string, string>;
 } {
-  const nameCounts = new Map<string, number>();
+  const baseDisplayCounts = new Map<string, number>();
   for (const p of participants) {
-    const key = p.name.trim().toLowerCase();
-    nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+    const base = formatParticipantDisplayName(p.name, p.alias).toLowerCase();
+    baseDisplayCounts.set(base, (baseDisplayCounts.get(base) ?? 0) + 1);
   }
 
-  const seenPerName = new Map<string, number>();
+  const seenPerBase = new Map<string, number>();
   const byUserId = new Map<string, IdentityMapping>();
   const userIdByPublicId = new Map<string, string>();
 
   participants.forEach((p, idx) => {
     const publicId = `EF-${String(idx + 1).padStart(2, '0')}`;
-    const key = p.name.trim().toLowerCase();
-    const totalWithName = nameCounts.get(key) ?? 1;
-    let disambiguatorTag: string | null = null;
-    let displayName = p.name;
+    const rawName = p.name.trim();
+    const distinctAlias = extractDistinctAlias(rawName, p.alias);
+    const baseDisplay = formatParticipantDisplayName(rawName, distinctAlias);
+    const baseKey = baseDisplay.toLowerCase();
 
-    if (totalWithName > 1) {
-      const seq = (seenPerName.get(key) ?? 0) + 1;
-      seenPerName.set(key, seq);
-      disambiguatorTag = `#${seq}`;
-      displayName = `${p.name} (#${seq})`;
+    let disambiguatorTag: string | null = distinctAlias;
+    let displayName = baseDisplay;
+
+    // Only append a numeric fallback if two distinct userIds still have identical formatted names
+    if ((baseDisplayCounts.get(baseKey) ?? 1) > 1) {
+      const seq = (seenPerBase.get(baseKey) ?? 0) + 1;
+      seenPerBase.set(baseKey, seq);
+      disambiguatorTag = distinctAlias ? `${distinctAlias} #${seq}` : `#${seq}`;
+      displayName = `${baseDisplay} (#${seq})`;
     }
 
     byUserId.set(p.userId, {
       publicId,
       displayName,
-      rawName: p.name,
+      rawName,
+      alias: distinctAlias,
       disambiguatorTag,
     });
     userIdByPublicId.set(publicId, p.userId);
@@ -298,6 +308,7 @@ export class LocalJsonChallengeProvider implements ChallengeDataProvider {
       publicId: idMap.publicId,
       displayName: idMap.displayName,
       rawName: idMap.rawName,
+      alias: idMap.alias,
       disambiguatorTag: idMap.disambiguatorTag,
       status: p.status,
       eligibleForPrizes: p.eligibleForPrizes,
@@ -337,6 +348,8 @@ export class LocalJsonChallengeProvider implements ChallengeDataProvider {
         previousRank: entry.previousRank ?? null,
         publicId: idMap.publicId,
         displayName: idMap.displayName,
+        rawName: idMap.rawName,
+        alias: idMap.alias,
         score: entry.points,
         bonusPoints: p?.bonusPoints ?? 0,
         status: p?.status ?? 'unknown',
@@ -349,6 +362,7 @@ export class LocalJsonChallengeProvider implements ChallengeDataProvider {
         hasApprovedFinal: p?.hasApprovedFinal ?? false,
         approvedSubmissionCount: p?.approvedSubmissionCount ?? 0,
         percents: score?.displayPercents ?? null,
+        pendingClarification: Boolean(entry.pending || p?.parked),
       };
     });
 
@@ -364,6 +378,8 @@ export class LocalJsonChallengeProvider implements ChallengeDataProvider {
           previousRank: entry.previousRank ?? null,
           publicId: idMap.publicId,
           displayName: idMap.displayName,
+          rawName: idMap.rawName,
+          alias: idMap.alias,
           score: entry.score,
           bonusPoints: p?.bonusPoints ?? 0,
           status: p?.status ?? 'unknown',

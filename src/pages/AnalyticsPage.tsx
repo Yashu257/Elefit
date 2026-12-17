@@ -159,16 +159,17 @@ export function AnalyticsPage() {
           </div>
         }
       >
-        <div className="h-80 w-full">
+        <div className="h-88 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={progressChartData} margin={{ top: 10, right: 16, left: -8, bottom: 20 }}>
+            <BarChart data={progressChartData} margin={{ top: 10, right: 16, left: -8, bottom: 28 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fontSize: 11, fill: '#475569' }}
-                angle={-20}
+                tick={{ fontSize: 10.5, fill: '#475569' }}
+                angle={-24}
                 textAnchor="end"
-                height={52}
+                height={70}
+                interval={0}
                 axisLine={{ stroke: '#E2E8F0' }}
                 tickLine={false}
               />

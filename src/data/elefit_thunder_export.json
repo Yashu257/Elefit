@@ -1,9 +1,9 @@
 {
   "meta": {
-    "exportedAt": "2026-12-17T14:28:56.208199Z",
+    "exportedAt": "2026-12-17T20:26:37.112533+00:00",
     "projectId": "getfit-with-elefit",
     "challengeId": "ELBIyxIT0X3bGJC8Pzu9",
-    "source": "challengeSubmissions + challenges/{id}/participants + users"
+    "source": "live Firestore after verified corrections + check-ins excluded + Neeraj parked"
   },
   "challenge": {
     "id": "ELBIyxIT0X3bGJC8Pzu9",
@@ -11,7 +11,7 @@
     "status": "registrationOpen",
     "startDate": "2026-09-06T05:00:00+00:00",
     "endDate": "2026-12-16T03:00:00+00:00",
-    "entryFee": null,
+    "entryFee": 20,
     "prizePot": {
       "1st": 0.5,
       "2nd": 0.3,
@@ -31,18 +31,21 @@
       "muscle": "(endMuscle-startMuscle)/startMuscle*100",
       "composite": "0.5*bf% + 0.3*wt% + 0.2*muscle%"
     },
-    "appMethod": "ACCUMULATED: replay approved check-ins in order; each metric scored only beyond best-so-far; weekly=composite; points=max(0,weekly)*10 summed. Weight & muscle normalized to kg from each submission's unit. Winner = appPoints + bonusPoints.",
-    "infographicMethod": "SINGLE: baseline->final composite *1, negatives retained (matches the Fall 2026 infographic example).",
-    "note": "App and infographic agree on current Top 3 order but differ in magnitude/method."
+    "appMethod": "OFFICIAL: baseline -> final only. Weekly check-ins excluded (data unverified). Muscle loss floored at 0 (never penalized); muscle normalized to kg (SMM). Points = composite * 10.",
+    "infographicMethod": "COMPOSITE (x1): baseline -> final composite score (points / 10) with raw baseline-to-final percentages preserved for full transparency.",
+    "note": "Verified baseline -> final scoring active (31 weekly check-ins excluded; Neeraj parked at 0 pending clarification)."
   },
   "counts": {
     "participants": 19,
-    "submissions": 61
+    "submissions": 61,
+    "scored": 9,
+    "checkInsExcluded": 31
   },
   "participants": [
     {
       "userId": "ef-member-01",
       "name": "Ankur",
+      "alias": null,
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -50,11 +53,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": false,
-      "approvedSubmissionCount": 1
+      "approvedSubmissionCount": 1,
+      "verificationStatus": null,
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-02",
       "name": "Arun",
+      "alias": "Spider Man",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -62,11 +69,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 8
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-03",
       "name": "Eshwar",
+      "alias": "ECB",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -74,11 +85,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 7
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-04",
       "name": "Naveen Vanam",
+      "alias": null,
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -86,23 +101,31 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": false,
-      "approvedSubmissionCount": 3
+      "approvedSubmissionCount": 1,
+      "verificationStatus": null,
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-05",
       "name": "Neeraj",
+      "alias": "Neeraj",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
       "disqualified": false,
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
-      "hasApprovedFinal": true,
-      "approvedSubmissionCount": 2
+      "hasApprovedFinal": false,
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "NEEDS_CLARIFICATION",
+      "verificationNotes": "Baseline and final reports appear to originate from different body composition measurement systems. Significant discrepancies in skeletal muscle mass, body fat and estimated bone mass require further validation. Please confirm the device models, hand-electrode support, measurement dates and provide a comparable final scan from the original device, if available. Final scan is also dated beyond the published challenge deadline.",
+      "parked": true
     },
     {
       "userId": "ef-member-06",
       "name": "Paul",
+      "alias": "Paul",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -110,11 +133,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 5
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-07",
       "name": "Prabaharan",
+      "alias": "Praba",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -122,11 +149,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 2
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-08",
       "name": "praveen",
+      "alias": "kumar",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -134,11 +165,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 2
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-09",
       "name": "Raj",
+      "alias": "Raj",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -146,11 +181,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 2
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-10",
       "name": "Ramnath",
+      "alias": null,
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -158,11 +197,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": false,
-      "approvedSubmissionCount": 1
+      "approvedSubmissionCount": 1,
+      "verificationStatus": null,
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-11",
       "name": "Rex",
+      "alias": "TREX",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -170,11 +213,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 2
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-12",
       "name": "Robin",
+      "alias": null,
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -182,11 +229,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": false,
-      "approvedSubmissionCount": 1
+      "approvedSubmissionCount": 1,
+      "verificationStatus": null,
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-13",
       "name": "Sandeep",
+      "alias": "Fitzee",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -194,11 +245,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 2
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-14",
       "name": "Sandeep",
+      "alias": "Sanny",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -206,11 +261,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 8
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "Hey Sandeep, great job on losing 7.5 kg! That is a significant achievement and reflects your commitment. Looking at your body composition reports, you have reduced your body fat, but the scans also indicate a reduction in muscle mass. Focus on resistance training, adequate protein intake, balanced nutrition and proper recovery to preserve and build muscle.",
+      "parked": false
     },
     {
       "userId": "ef-member-15",
       "name": "Shrini",
+      "alias": "Ranatunga",
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -218,11 +277,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": true,
-      "approvedSubmissionCount": 11
+      "approvedSubmissionCount": 2,
+      "verificationStatus": "APPROVED",
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-16",
       "name": "Sudheera Vanam",
+      "alias": null,
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -230,11 +293,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": false,
-      "approvedSubmissionCount": 1
+      "approvedSubmissionCount": 1,
+      "verificationStatus": null,
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-17",
       "name": "Sunny",
+      "alias": null,
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -242,11 +309,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": false,
-      "approvedSubmissionCount": 1
+      "approvedSubmissionCount": 1,
+      "verificationStatus": null,
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-18",
       "name": "Swapnil",
+      "alias": null,
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -254,11 +325,15 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": false,
-      "approvedSubmissionCount": 1
+      "approvedSubmissionCount": 1,
+      "verificationStatus": null,
+      "verificationNotes": "",
+      "parked": false
     },
     {
       "userId": "ef-member-19",
       "name": "Varun",
+      "alias": null,
       "email": "",
       "status": "active",
       "eligibleForPrizes": true,
@@ -266,7 +341,10 @@
       "bonusPoints": 0,
       "hasApprovedBaseline": true,
       "hasApprovedFinal": false,
-      "approvedSubmissionCount": 1
+      "approvedSubmissionCount": 1,
+      "verificationStatus": null,
+      "verificationNotes": "",
+      "parked": false
     }
   ],
   "submissions": [
@@ -276,14 +354,15 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-10-01T02:01:21.812758+00:00",
-      "updatedAt": "2026-10-01T12:57:11.187000+00:00",
+      "updatedAt": "2026-10-01T02:01:21.812758+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
-        "weight": 68,
-        "unit": "kg",
+        "weight": 149.01,
+        "unit": "lb",
         "bodyFat": 26.6,
-        "muscleMass": 46.3,
+        "muscleMass": 61.3,
         "source": "elefit8ElectrodeScale",
         "notes": "",
         "photos": [
@@ -291,8 +370,8 @@
         ]
       },
       "normalized": {
-        "weightKg": 68,
-        "muscleMassKg": 46.3,
+        "weightKg": 67.59,
+        "muscleMassKg": 27.81,
         "bodyFatPct": 26.6
       }
     },
@@ -302,14 +381,15 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-15T16:00:32.352603+00:00",
-      "updatedAt": "2026-12-15T17:46:10.697000+00:00",
+      "updatedAt": "2026-12-15T16:00:32.352603+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 141.9,
         "unit": "lb",
         "bodyFat": 22.6,
-        "muscleMass": 102.7,
+        "muscleMass": 61.5,
         "source": "EleFit 4-electrode scale",
         "notes": "",
         "photos": [
@@ -318,7 +398,7 @@
       },
       "normalized": {
         "weightKg": 64.36,
-        "muscleMassKg": 46.58,
+        "muscleMassKg": 27.9,
         "bodyFatPct": 22.6
       }
     },
@@ -328,14 +408,15 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-08-27T22:42:27.799737+00:00",
-      "updatedAt": "2026-08-31T12:10:50.944000+00:00",
+      "updatedAt": "2026-08-27T22:42:27.799737+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 172.2,
         "unit": "lb",
         "bodyFat": 21.9,
-        "muscleMass": 127.6,
+        "muscleMass": 86.79,
         "source": "thirdPartyScan",
         "notes": "",
         "photos": [
@@ -344,7 +425,7 @@
       },
       "normalized": {
         "weightKg": 78.11,
-        "muscleMassKg": 57.88,
+        "muscleMassKg": 39.37,
         "bodyFatPct": 21.9
       }
     },
@@ -352,11 +433,12 @@
       "id": "yMx7goKYJ2610nicqBZn",
       "userId": "ef-member-06",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-09-24T18:33:33.150533+00:00",
-      "updatedAt": "2026-09-24T18:52:44.759000+00:00",
+      "updatedAt": "2026-09-24T18:33:33.150533+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 170.6,
         "unit": "lb",
@@ -378,11 +460,12 @@
       "id": "w1uXTkXV27jYE4P0Euwe",
       "userId": "ef-member-06",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-21T16:57:54.407816+00:00",
-      "updatedAt": "2026-10-23T14:20:05.732000+00:00",
+      "updatedAt": "2026-10-21T16:57:54.407816+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 168.8,
         "unit": "lb",
@@ -404,11 +487,12 @@
       "id": "xAI0Wlu40MxHWDsJUZJo",
       "userId": "ef-member-06",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-13T21:54:56.567814+00:00",
-      "updatedAt": "2026-11-15T15:57:13.077000+00:00",
+      "updatedAt": "2026-11-13T21:54:56.567814+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 167.4,
         "unit": "lb",
@@ -432,14 +516,15 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-15T16:02:17.175590+00:00",
-      "updatedAt": "2026-12-15T17:46:05.812000+00:00",
+      "updatedAt": "2026-12-15T16:02:17.175590+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 170,
         "unit": "lb",
         "bodyFat": 21.5,
-        "muscleMass": 126.5,
+        "muscleMass": 86.02,
         "source": "Third-party scan/report",
         "notes": "",
         "photos": [
@@ -448,7 +533,7 @@
       },
       "normalized": {
         "weightKg": 77.11,
-        "muscleMassKg": 57.38,
+        "muscleMassKg": 39.02,
         "bodyFatPct": 21.5
       }
     },
@@ -458,9 +543,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-08-31T11:17:38.310435+00:00",
-      "updatedAt": "2026-08-31T12:08:50.829000+00:00",
+      "updatedAt": "2026-08-31T11:17:38.310435+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 183,
         "unit": "lb",
@@ -484,24 +570,24 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-08-31T16:41:49.276914+00:00",
-      "updatedAt": "2026-08-31T22:46:48.523000+00:00",
+      "updatedAt": "2026-08-31T16:41:49.276914+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 164,
         "unit": "lb",
         "bodyFat": 20.4,
-        "muscleMass": 124,
+        "muscleMass": 84,
         "source": "thirdPartyScan",
         "notes": "",
         "photos": [
-          "redacted-private-scan-1",
-          "redacted-private-scan-2"
+          "redacted-private-scan-1"
         ]
       },
       "normalized": {
         "weightKg": 74.39,
-        "muscleMassKg": 56.25,
+        "muscleMassKg": 38.1,
         "bodyFatPct": 20.4
       }
     },
@@ -511,9 +597,10 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-16T18:22:49.817081+00:00",
-      "updatedAt": "2026-12-16T18:30:16.514000+00:00",
+      "updatedAt": "2026-12-16T18:22:49.817081+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 162.8,
         "unit": "lb",
@@ -537,9 +624,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-10-10T03:47:01.703800+00:00",
-      "updatedAt": "2026-10-11T02:06:51.568000+00:00",
+      "updatedAt": "2026-10-10T03:47:01.703800+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 109,
         "unit": "lb",
@@ -563,9 +651,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-09-24T18:35:20.847621+00:00",
-      "updatedAt": "2026-09-24T18:52:37.445000+00:00",
+      "updatedAt": "2026-09-24T18:35:20.847621+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 191.7,
         "unit": "lb",
@@ -589,9 +678,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-08-28T03:16:54.110297+00:00",
-      "updatedAt": "2026-09-02T12:42:32.805000+00:00",
-      "resubmitCount": 1,
-      "adminReviewNotes": "can you please enter SMM instead of MM",
+      "updatedAt": "2026-08-28T03:16:54.110297+00:00",
+      "resubmitCount": 0,
+      "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 195.4,
         "unit": "lb",
@@ -613,11 +703,12 @@
       "id": "iTuTMf7fFich4YlI6nOV",
       "userId": "ef-member-02",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-09-27T15:55:13.070839+00:00",
-      "updatedAt": "2026-09-27T16:14:26.439000+00:00",
+      "updatedAt": "2026-09-27T15:55:13.070839+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 194.8,
         "unit": "lb",
@@ -639,11 +730,12 @@
       "id": "TKGQ2aTX0lHZfwmYDtjG",
       "userId": "ef-member-02",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-05T12:12:27.247093+00:00",
-      "updatedAt": "2026-10-11T02:06:59.713000+00:00",
+      "updatedAt": "2026-10-05T12:12:27.247093+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 192,
         "unit": "lb",
@@ -665,11 +757,12 @@
       "id": "6oAhhWh7kMH0EoFFTCTJ",
       "userId": "ef-member-02",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-25T13:45:26.965486+00:00",
-      "updatedAt": "2026-10-25T13:46:06.303000+00:00",
+      "updatedAt": "2026-10-25T13:45:26.965486+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 186.6,
         "unit": "lb",
@@ -691,11 +784,12 @@
       "id": "T2ECiAW8AvOluAnAQ61U",
       "userId": "ef-member-02",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-01T18:45:54.984602+00:00",
-      "updatedAt": "2026-11-01T18:56:46.195000+00:00",
+      "updatedAt": "2026-11-01T18:45:54.984602+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 186.4,
         "unit": "lb",
@@ -717,11 +811,12 @@
       "id": "2IViFvWBCP2VKWD4BBxv",
       "userId": "ef-member-02",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-09T00:28:07.484793+00:00",
-      "updatedAt": "2026-11-11T22:07:39.544000+00:00",
+      "updatedAt": "2026-11-09T00:28:07.484793+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 185,
         "unit": "lb",
@@ -743,11 +838,12 @@
       "id": "kp6YELqpyCi6OKhzxHMw",
       "userId": "ef-member-02",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-22T18:33:16.623854+00:00",
-      "updatedAt": "2026-11-23T13:11:28.090000+00:00",
+      "updatedAt": "2026-11-22T18:33:16.623854+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 182.4,
         "unit": "lb",
@@ -771,9 +867,10 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-12T19:46:45.236272+00:00",
-      "updatedAt": "2026-12-13T21:45:57.818000+00:00",
+      "updatedAt": "2026-12-12T19:46:45.236272+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 180.4,
         "unit": "lb",
@@ -797,9 +894,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-09-06T18:55:16.140712+00:00",
-      "updatedAt": "2026-09-07T01:42:24.966000+00:00",
+      "updatedAt": "2026-09-06T18:55:16.140712+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 170.2,
         "unit": "lb",
@@ -823,9 +921,10 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-15T17:10:04.947293+00:00",
-      "updatedAt": "2026-12-15T17:46:01.834000+00:00",
+      "updatedAt": "2026-12-15T17:10:04.947293+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 173.1,
         "unit": "lb",
@@ -849,9 +948,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-08-25T12:10:10.141630+00:00",
-      "updatedAt": "2026-08-25T12:10:38.342000+00:00",
+      "updatedAt": "2026-08-25T12:10:10.141630+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 83,
         "unit": "kg",
@@ -873,11 +973,12 @@
       "id": "wzs0bcoo2ROe6IricaO1",
       "userId": "ef-member-04",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-09-27T16:13:57.565873+00:00",
-      "updatedAt": "2026-09-27T16:14:23.633000+00:00",
+      "updatedAt": "2026-09-27T16:13:57.565873+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 83.7,
         "unit": "kg",
@@ -899,11 +1000,12 @@
       "id": "DnqjbAMvS3mlAxbuFx8z",
       "userId": "ef-member-04",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-28T19:18:14.368138+00:00",
-      "updatedAt": "2026-11-28T19:19:01.526000+00:00",
+      "updatedAt": "2026-11-28T19:18:14.368138+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 83.2,
         "unit": "kg",
@@ -927,21 +1029,19 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-08-28T12:33:00.936668+00:00",
-      "updatedAt": "2026-08-31T12:08:23.930000+00:00",
+      "updatedAt": "2026-08-28T12:33:00.936668+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 196.7,
         "unit": "lb",
         "bodyFat": 31.7,
         "muscleMass": 76.3,
         "source": "manualEntry",
-        "notes": "measured on the Posture-P3 smart scale at home.",
+        "notes": "",
         "photos": [
-          "redacted-private-scan-1",
-          "redacted-private-scan-2",
-          "redacted-private-scan-3",
-          "redacted-private-scan-4"
+          "redacted-private-scan-1"
         ]
       },
       "normalized": {
@@ -954,18 +1054,19 @@
       "id": "hBQQwYKhPunAFHhgAP8b",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-05T15:45:35.683024+00:00",
-      "updatedAt": "2026-10-11T02:06:56.155000+00:00",
+      "updatedAt": "2026-10-05T15:45:35.683024+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 189.9,
         "unit": "lb",
         "bodyFat": 28,
         "muscleMass": 77.6,
         "source": "Manual entry",
-        "notes": "pretty good!",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -980,18 +1081,19 @@
       "id": "9zr8hMK8Z1Y0sapJKZjs",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-14T10:13:23.227755+00:00",
-      "updatedAt": "2026-10-16T17:02:30.449000+00:00",
+      "updatedAt": "2026-10-14T10:13:23.227755+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 190.6,
         "unit": "lb",
         "bodyFat": 28.8,
         "muscleMass": 77.2,
         "source": "Manual entry",
-        "notes": "let myself loose a bit too much on the cruise. 😅😅",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1006,18 +1108,19 @@
       "id": "K2BEUC1Zv1tm3et8jKl6",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-21T12:49:50.072482+00:00",
-      "updatedAt": "2026-10-21T13:01:42.839000+00:00",
+      "updatedAt": "2026-10-21T12:49:50.072482+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 187.6,
         "unit": "lb",
         "bodyFat": 28,
         "muscleMass": 76.7,
         "source": "Manual entry",
-        "notes": "great to be back on track! 😊",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1032,18 +1135,19 @@
       "id": "yDPthH7huX9WLXyTcvMx",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-27T13:59:14.199946+00:00",
-      "updatedAt": "2026-10-27T14:00:08.293000+00:00",
+      "updatedAt": "2026-10-27T13:59:14.199946+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 184,
         "unit": "lb",
         "bodyFat": 26.5,
         "muscleMass": 76.7,
         "source": "Manual entry",
-        "notes": "50:50 😅😅",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1058,11 +1162,12 @@
       "id": "KoqvCtrVUT0HiNiHNFW6",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-07T04:11:57.086651+00:00",
-      "updatedAt": "2026-11-11T22:07:41.739000+00:00",
+      "updatedAt": "2026-11-07T04:11:57.086651+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 182,
         "unit": "lb",
@@ -1084,11 +1189,12 @@
       "id": "Di2QqszJdr8JhlzKQp1x",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-13T03:07:13.321517+00:00",
-      "updatedAt": "2026-11-15T15:57:16.958000+00:00",
+      "updatedAt": "2026-11-13T03:07:13.321517+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 180.6,
         "unit": "lb",
@@ -1110,18 +1216,19 @@
       "id": "b6ZscFINvUCtBBSONsGw",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-15T14:06:27.625035+00:00",
-      "updatedAt": "2026-11-15T15:57:04.327000+00:00",
+      "updatedAt": "2026-11-15T14:06:27.625035+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 178.7,
         "unit": "lb",
         "bodyFat": 26.2,
         "muscleMass": 75,
         "source": "Manual entry",
-        "notes": "upping the tempo!",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1136,18 +1243,19 @@
       "id": "bL9JQ7vW6DEoqsJbD7v0",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-22T05:11:53.974315+00:00",
-      "updatedAt": "2026-11-23T13:11:33.240000+00:00",
+      "updatedAt": "2026-11-22T05:11:53.974315+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 176.9,
         "unit": "lb",
         "bodyFat": 25.1,
         "muscleMass": 75.2,
         "source": "Manual entry",
-        "notes": "picked up the pace for final stretch!",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1162,18 +1270,19 @@
       "id": "DkZIGwjOlprgxHrDiLtb",
       "userId": "ef-member-15",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-30T02:30:33.137025+00:00",
-      "updatedAt": "2026-12-01T23:34:45.353000+00:00",
+      "updatedAt": "2026-11-30T02:30:33.137025+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 174.2,
         "unit": "lb",
         "bodyFat": 24,
         "muscleMass": 75.2,
         "source": "Manual entry",
-        "notes": "a bit of struggle with illness, but finished okay.",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1190,16 +1299,17 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-13T21:33:18.229812+00:00",
-      "updatedAt": "2026-12-13T21:45:53.036000+00:00",
+      "updatedAt": "2026-12-13T21:33:18.229812+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 169.1,
         "unit": "lb",
         "bodyFat": 23.3,
         "muscleMass": 73.4,
         "source": "Manual entry",
-        "notes": "I always look forward to these challenges, but this one was special and it will stay for good. The group is phenomenal and motivating, and makes these challenges that much more enjoyable.",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1216,14 +1326,15 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-08-31T03:53:44.097195+00:00",
-      "updatedAt": "2026-08-31T12:08:19.427000+00:00",
+      "updatedAt": "2026-08-31T03:53:44.097195+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 193.6,
         "unit": "lb",
         "bodyFat": 22.6,
-        "muscleMass": 140,
+        "muscleMass": 86,
         "source": "elefit8ElectrodeScale",
         "notes": "",
         "photos": [
@@ -1232,7 +1343,7 @@
       },
       "normalized": {
         "weightKg": 87.82,
-        "muscleMassKg": 63.5,
+        "muscleMassKg": 39.01,
         "bodyFatPct": 22.6
       }
     },
@@ -1240,11 +1351,12 @@
       "id": "vgSG0S1fkUlPtMt8iMLi",
       "userId": "ef-member-03",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-09-17T18:56:21.347000+00:00",
-      "updatedAt": "2026-09-20T12:56:08.831000+00:00",
+      "updatedAt": "2026-09-17T18:56:21.347000+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 187.6,
         "unit": "lb",
@@ -1266,11 +1378,12 @@
       "id": "XHfq2HQ7htRHviAxXMgu",
       "userId": "ef-member-03",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-09-30T14:33:13.792027+00:00",
-      "updatedAt": "2026-09-30T14:42:21.500000+00:00",
+      "updatedAt": "2026-09-30T14:33:13.792027+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 189.8,
         "unit": "lb",
@@ -1292,11 +1405,12 @@
       "id": "318hvEpBJxhSXZm2Elys",
       "userId": "ef-member-03",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-16T14:48:09.530521+00:00",
-      "updatedAt": "2026-10-16T17:02:27.342000+00:00",
+      "updatedAt": "2026-10-16T14:48:09.530521+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 189.6,
         "unit": "lb",
@@ -1318,11 +1432,12 @@
       "id": "GeBYGs2K9g6y6Y4CiZg2",
       "userId": "ef-member-03",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-26T14:11:25.275613+00:00",
-      "updatedAt": "2026-10-26T17:24:14.942000+00:00",
+      "updatedAt": "2026-10-26T14:11:25.275613+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 197.6,
         "unit": "lb",
@@ -1344,11 +1459,12 @@
       "id": "rab0ABpCVsZziPzAfIPv",
       "userId": "ef-member-03",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-06T16:57:08.427229+00:00",
-      "updatedAt": "2026-11-11T22:07:44.718000+00:00",
+      "updatedAt": "2026-11-06T16:57:08.427229+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 194,
         "unit": "lb",
@@ -1372,9 +1488,10 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-15T04:42:37.229611+00:00",
-      "updatedAt": "2026-12-15T15:03:32.306000+00:00",
+      "updatedAt": "2026-12-15T04:42:37.229611+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 187.6,
         "unit": "lb",
@@ -1398,14 +1515,15 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-12-16T18:31:39.701357+00:00",
-      "updatedAt": "2026-12-16T18:48:01.896000+00:00",
-      "resubmitCount": 1,
+      "updatedAt": "2026-12-16T18:31:39.701357+00:00",
+      "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 131.6,
         "unit": "lb",
         "bodyFat": 23.5,
-        "muscleMass": 94,
+        "muscleMass": 55.8,
         "source": "profilePrefill",
         "notes": "",
         "photos": [
@@ -1414,7 +1532,7 @@
       },
       "normalized": {
         "weightKg": 59.69,
-        "muscleMassKg": 42.64,
+        "muscleMassKg": 25.31,
         "bodyFatPct": 23.5
       }
     },
@@ -1424,14 +1542,15 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-16T18:49:37.957989+00:00",
-      "updatedAt": "2026-12-16T18:51:41.899000+00:00",
+      "updatedAt": "2026-12-16T18:49:37.957989+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 130.4,
         "unit": "lb",
         "bodyFat": 22.5,
-        "muscleMass": 94.4,
+        "muscleMass": 56,
         "source": "EleFit 4-electrode scale",
         "notes": "",
         "photos": [
@@ -1440,7 +1559,7 @@
       },
       "normalized": {
         "weightKg": 59.15,
-        "muscleMassKg": 42.82,
+        "muscleMassKg": 25.4,
         "bodyFatPct": 22.5
       }
     },
@@ -1450,9 +1569,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-10-08T11:21:21.078961+00:00",
-      "updatedAt": "2026-10-11T02:06:49.466000+00:00",
+      "updatedAt": "2026-10-08T11:21:21.078961+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 228,
         "unit": "lb",
@@ -1476,9 +1596,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-09-03T14:17:03.962082+00:00",
-      "updatedAt": "2026-09-03T14:18:36.152000+00:00",
+      "updatedAt": "2026-09-03T14:17:03.962082+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 196.2,
         "unit": "lb",
@@ -1502,16 +1623,17 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-09-29T00:16:08.740378+00:00",
-      "updatedAt": "2026-09-29T21:19:57.508000+00:00",
+      "updatedAt": "2026-09-29T00:16:08.740378+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 247.9,
         "unit": "lb",
         "bodyFat": 43.5,
         "muscleMass": 78.9,
         "source": "thirdPartyScan",
-        "notes": "first body scan at YMCA on 08/24/2026",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1528,16 +1650,17 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-09-06T23:42:48+00:00",
-      "updatedAt": "2026-12-16T02:54:38.530000+00:00",
+      "updatedAt": "2026-09-06T23:42:48+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 208.7,
         "unit": "lb",
         "bodyFat": 26.2,
         "muscleMass": 88.7,
         "source": "manualEntry",
-        "notes": "in body scan ",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1554,9 +1677,10 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-16T02:57:01.790029+00:00",
-      "updatedAt": "2026-12-16T03:06:33.379000+00:00",
+      "updatedAt": "2026-12-16T02:57:01.790029+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 201.7,
         "unit": "lb",
@@ -1580,14 +1704,15 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-10-01T14:58:51.125851+00:00",
-      "updatedAt": "2026-10-01T22:25:07.395000+00:00",
+      "updatedAt": "2026-10-01T14:58:51.125851+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 156.4,
         "unit": "lb",
-        "bodyFat": 23.1,
-        "muscleMass": 112.2,
+        "bodyFat": 23.7,
+        "muscleMass": 67.72,
         "source": "elefit8ElectrodeScale",
         "notes": "",
         "photos": [
@@ -1596,8 +1721,8 @@
       },
       "normalized": {
         "weightKg": 70.94,
-        "muscleMassKg": 50.89,
-        "bodyFatPct": 23.1
+        "muscleMassKg": 30.72,
+        "bodyFatPct": 23.7
       }
     },
     {
@@ -1606,14 +1731,15 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-15T18:50:17.755825+00:00",
-      "updatedAt": "2026-12-16T01:38:15.224000+00:00",
+      "updatedAt": "2026-12-15T18:50:17.755825+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
-        "weight": 153.2,
+        "weight": 156.4,
         "unit": "lb",
-        "bodyFat": 16.6,
-        "muscleMass": 121.2,
+        "bodyFat": 23.7,
+        "muscleMass": 67.72,
         "source": "Third-party scan/report",
         "notes": "",
         "photos": [
@@ -1621,9 +1747,9 @@
         ]
       },
       "normalized": {
-        "weightKg": 69.49,
-        "muscleMassKg": 54.98,
-        "bodyFatPct": 16.6
+        "weightKg": 70.94,
+        "muscleMassKg": 30.72,
+        "bodyFatPct": 23.7
       }
     },
     {
@@ -1632,14 +1758,15 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-09-22T02:39:20.834540+00:00",
-      "updatedAt": "2026-09-22T02:56:41.955000+00:00",
+      "updatedAt": "2026-09-22T02:39:20.834540+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
-        "weight": 99.5,
+        "weight": 100.7,
         "unit": "kg",
-        "bodyFat": 27.7,
-        "muscleMass": 68.7,
+        "bodyFat": 32.7,
+        "muscleMass": 38.9,
         "source": "profilePrefill",
         "notes": "",
         "photos": [
@@ -1647,27 +1774,28 @@
         ]
       },
       "normalized": {
-        "weightKg": 99.5,
-        "muscleMassKg": 68.7,
-        "bodyFatPct": 27.7
+        "weightKg": 100.7,
+        "muscleMassKg": 38.9,
+        "bodyFatPct": 32.7
       }
     },
     {
       "id": "9xN2ntUOb6sSx0udLhOe",
       "userId": "ef-member-14",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-09-28T02:41:00.023983+00:00",
-      "updatedAt": "2026-09-28T13:05:09.101000+00:00",
+      "updatedAt": "2026-09-28T02:41:00.023983+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 99.6,
         "unit": "kg",
         "bodyFat": 27.7,
         "muscleMass": 68.4,
         "source": "EleFit 4-electrode scale",
-        "notes": "I had a cheat day yesterday (one day before weekly check in measurement). It could have impacted the numbers. I have to take the challenge seriously, so no cheat days in future ",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1682,11 +1810,12 @@
       "id": "je81LPkTH3Qy1deJ9kUF",
       "userId": "ef-member-14",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-21T03:13:48.770431+00:00",
-      "updatedAt": "2026-10-21T13:01:47.539000+00:00",
+      "updatedAt": "2026-10-21T03:13:48.770431+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 99.2,
         "unit": "kg",
@@ -1708,18 +1837,19 @@
       "id": "HVAQ61yz4rWnjXlXdmCX",
       "userId": "ef-member-14",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-10-26T02:37:18.797540+00:00",
-      "updatedAt": "2026-10-26T17:24:25.526000+00:00",
+      "updatedAt": "2026-10-26T02:37:18.797540+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 99,
         "unit": "kg",
         "bodyFat": 32.7,
         "muscleMass": 67,
         "source": "EleFit 8-electrode scale",
-        "notes": "3 times strength training in \n\nwill now start ensuring steps ",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1734,18 +1864,19 @@
       "id": "MxpwlcNN5yrOaUz6xOux",
       "userId": "ef-member-14",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-15T03:40:49.680821+00:00",
-      "updatedAt": "2026-11-15T15:57:08.288000+00:00",
+      "updatedAt": "2026-11-15T03:40:49.680821+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 98.3,
         "unit": "kg",
         "bodyFat": 33.2,
         "muscleMass": 67.9,
         "source": "EleFit 8-electrode scale",
-        "notes": "festival week, so not great",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1760,18 +1891,19 @@
       "id": "i40xNE57uGWTIMhpesP8",
       "userId": "ef-member-14",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-21T04:32:30.167930+00:00",
-      "updatedAt": "2026-11-23T13:11:50.525000+00:00",
+      "updatedAt": "2026-11-21T04:32:30.167930+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 96.9,
         "unit": "kg",
         "bodyFat": 32.1,
         "muscleMass": 61.2,
         "source": "EleFit 8-electrode scale",
-        "notes": "much better, couldn’t do weight training but ensure diet and steps",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1786,18 +1918,19 @@
       "id": "HKyoHcXYCsUW9m55A8N7",
       "userId": "ef-member-14",
       "type": "weeklyCheckIn",
-      "reviewStatus": "approved",
+      "reviewStatus": "needsClarification",
       "createdAt": "2026-11-28T03:26:19.805830+00:00",
-      "updatedAt": "2026-12-01T23:34:57.660000+00:00",
+      "updatedAt": "2026-11-28T03:26:19.805830+00:00",
       "resubmitCount": 0,
-      "adminReviewNotes": null,
+      "adminReviewNotes": "Excluded from official baseline->final scoring (weekly check-in unverified).",
+      "excludedFromScoring": true,
       "raw": {
         "weight": 95.5,
         "unit": "kg",
         "bodyFat": 30.2,
         "muscleMass": 63,
         "source": "EleFit 8-electrode scale",
-        "notes": "got the steps in, no strength training due to travel… stuck to the diet ",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
@@ -1814,24 +1947,25 @@
       "type": "finalSubmission",
       "reviewStatus": "approved",
       "createdAt": "2026-12-06T03:41:51.655352+00:00",
-      "updatedAt": "2026-12-12T18:58:49.285000+00:00",
+      "updatedAt": "2026-12-06T03:41:51.655352+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
-        "weight": 93.7,
+        "weight": 93.2,
         "unit": "kg",
-        "bodyFat": 32,
-        "muscleMass": 63,
+        "bodyFat": 31.1,
+        "muscleMass": 36.6,
         "source": "EleFit 8-electrode scale",
-        "notes": "Happy with weight loss but dissatisfied with workout schedules, could have been better if I had done weight training along with diet and steps ",
+        "notes": "",
         "photos": [
           "redacted-private-scan-1"
         ]
       },
       "normalized": {
-        "weightKg": 93.7,
-        "muscleMassKg": 63,
-        "bodyFatPct": 32
+        "weightKg": 93.2,
+        "muscleMassKg": 36.6,
+        "bodyFatPct": 31.1
       }
     },
     {
@@ -1840,9 +1974,10 @@
       "type": "baseline",
       "reviewStatus": "approved",
       "createdAt": "2026-09-22T13:57:15.204870+00:00",
-      "updatedAt": "2026-09-22T13:57:53.732000+00:00",
+      "updatedAt": "2026-09-22T13:57:15.204870+00:00",
       "resubmitCount": 0,
       "adminReviewNotes": null,
+      "excludedFromScoring": false,
       "raw": {
         "weight": 75.9,
         "unit": "kg",
@@ -1865,237 +2000,79 @@
     {
       "userId": "ef-member-15",
       "name": "Shrini",
-      "appPoints": 196.63,
-      "appPointsWithBonus": 196.63,
+      "alias": "Ranatunga",
+      "appPoints": 174.6,
+      "appPointsWithBonus": 174.6,
       "displayPercents": {
         "bodyFat": 26.5,
         "weight": 14.03,
-        "muscle": 1.7
+        "muscle": 0
       },
       "checkinAwards": [
-        {
-          "submissionId": "hBQQwYKhPunAFHhgAP8b",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-05T15:45:35.683024+00:00",
-          "bodyFatImpPct": 11.67,
-          "weightImpPct": 3.45,
-          "muscleImpPct": 1.7,
-          "pointsEarned": 72.1
-        },
-        {
-          "submissionId": "9zr8hMK8Z1Y0sapJKZjs",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-14T10:13:23.227755+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0,
-          "muscleImpPct": 0,
-          "pointsEarned": 0
-        },
-        {
-          "submissionId": "K2BEUC1Zv1tm3et8jKl6",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-21T12:49:50.072482+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 1.22,
-          "muscleImpPct": 0,
-          "pointsEarned": 3.66
-        },
-        {
-          "submissionId": "yDPthH7huX9WLXyTcvMx",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-27T13:59:14.199946+00:00",
-          "bodyFatImpPct": 5.36,
-          "weightImpPct": 1.92,
-          "muscleImpPct": 0,
-          "pointsEarned": 32.56
-        },
-        {
-          "submissionId": "KoqvCtrVUT0HiNiHNFW6",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-07T04:11:57.086651+00:00",
-          "bodyFatImpPct": 0.38,
-          "weightImpPct": 1.09,
-          "muscleImpPct": 0,
-          "pointsEarned": 5.17
-        },
-        {
-          "submissionId": "Di2QqszJdr8JhlzKQp1x",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-13T03:07:13.321517+00:00",
-          "bodyFatImpPct": 0.38,
-          "weightImpPct": 0.76,
-          "muscleImpPct": 0,
-          "pointsEarned": 4.18
-        },
-        {
-          "submissionId": "b6ZscFINvUCtBBSONsGw",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-15T14:06:27.625035+00:00",
-          "bodyFatImpPct": 0.38,
-          "weightImpPct": 1.05,
-          "muscleImpPct": 0,
-          "pointsEarned": 5.05
-        },
-        {
-          "submissionId": "bL9JQ7vW6DEoqsJbD7v0",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-22T05:11:53.974315+00:00",
-          "bodyFatImpPct": 4.2,
-          "weightImpPct": 1.01,
-          "muscleImpPct": 0,
-          "pointsEarned": 24.03
-        },
-        {
-          "submissionId": "DkZIGwjOlprgxHrDiLtb",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-30T02:30:33.137025+00:00",
-          "bodyFatImpPct": 4.38,
-          "weightImpPct": 1.52,
-          "muscleImpPct": 0,
-          "pointsEarned": 26.46
-        },
         {
           "submissionId": "eWYpv5AJw9KI2FHI7Nik",
           "type": "finalSubmission",
           "date": "2026-12-13T21:33:18.229812+00:00",
-          "bodyFatImpPct": 2.92,
-          "weightImpPct": 2.94,
+          "bodyFatImpPct": 26.5,
+          "weightImpPct": 14.03,
           "muscleImpPct": 0,
-          "pointsEarned": 23.42
+          "pointsEarned": 174.6
         }
       ],
-      "infographicScore": 16.7,
+      "infographicScore": 17.46,
       "infographicPercents": {
         "bodyFat": 26.5,
         "weight": 14.03,
-        "muscle": -3.81
+        "muscle": -3.8
       },
       "baselineId": "Bpu6GmC8WywljIpXNKP3",
-      "finalId": "eWYpv5AJw9KI2FHI7Nik"
-    },
-    {
-      "userId": "ef-member-05",
-      "name": "Neeraj",
-      "appPoints": 162.9,
-      "appPointsWithBonus": 162.9,
-      "displayPercents": {
-        "bodyFat": 28.14,
-        "weight": 2.04,
-        "muscle": 8.04
-      },
-      "checkinAwards": [
-        {
-          "submissionId": "dOawcbHKVB9doJbGcyKE",
-          "type": "finalSubmission",
-          "date": "2026-12-15T18:50:17.755825+00:00",
-          "bodyFatImpPct": 28.14,
-          "weightImpPct": 2.04,
-          "muscleImpPct": 8.04,
-          "pointsEarned": 162.9
-        }
-      ],
-      "infographicScore": 16.29,
-      "infographicPercents": {
-        "bodyFat": 28.14,
-        "weight": 2.04,
-        "muscle": 8.04
-      },
-      "baselineId": "4ZiN6RQuW8JpmHvDptfc",
-      "finalId": "dOawcbHKVB9doJbGcyKE"
+      "finalId": "eWYpv5AJw9KI2FHI7Nik",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
       "userId": "ef-member-02",
       "name": "Arun",
-      "appPoints": 126.48,
-      "appPointsWithBonus": 126.48,
+      "alias": "Spider Man",
+      "appPoints": 116.1,
+      "appPointsWithBonus": 116.1,
       "displayPercents": {
         "bodyFat": 18.62,
-        "weight": 7.67,
-        "muscle": 1.31
+        "weight": 7.68,
+        "muscle": 0
       },
       "checkinAwards": [
-        {
-          "submissionId": "iTuTMf7fFich4YlI6nOV",
-          "type": "weeklyCheckIn",
-          "date": "2026-09-27T15:55:13.070839+00:00",
-          "bodyFatImpPct": 2.43,
-          "weightImpPct": 0.3,
-          "muscleImpPct": 0.6,
-          "pointsEarned": 14.25
-        },
-        {
-          "submissionId": "TKGQ2aTX0lHZfwmYDtjG",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-05T12:12:27.247093+00:00",
-          "bodyFatImpPct": 6.64,
-          "weightImpPct": 1.44,
-          "muscleImpPct": 0.7,
-          "pointsEarned": 38.92
-        },
-        {
-          "submissionId": "6oAhhWh7kMH0EoFFTCTJ",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-25T13:45:26.965486+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 2.81,
-          "muscleImpPct": 0,
-          "pointsEarned": 8.43
-        },
-        {
-          "submissionId": "T2ECiAW8AvOluAnAQ61U",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-01T18:45:54.984602+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0.11,
-          "muscleImpPct": 0,
-          "pointsEarned": 0.33
-        },
-        {
-          "submissionId": "2IViFvWBCP2VKWD4BBxv",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-09T00:28:07.484793+00:00",
-          "bodyFatImpPct": 6.67,
-          "weightImpPct": 0.76,
-          "muscleImpPct": 0,
-          "pointsEarned": 35.63
-        },
-        {
-          "submissionId": "kp6YELqpyCi6OKhzxHMw",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-22T18:33:16.623854+00:00",
-          "bodyFatImpPct": 4.29,
-          "weightImpPct": 1.39,
-          "muscleImpPct": 0,
-          "pointsEarned": 25.62
-        },
         {
           "submissionId": "vTEhhaEYmxpyrl5q5Z7H",
           "type": "finalSubmission",
           "date": "2026-12-12T19:46:45.236272+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 1.1,
+          "bodyFatImpPct": 18.62,
+          "weightImpPct": 7.68,
           "muscleImpPct": 0,
-          "pointsEarned": 3.3
+          "pointsEarned": 116.1
         }
       ],
-      "infographicScore": 11.14,
+      "infographicScore": 11.61,
       "infographicPercents": {
         "bodyFat": 18.62,
-        "weight": 7.67,
-        "muscle": -2.36
+        "weight": 7.68,
+        "muscle": -2.38
       },
       "baselineId": "PFx6GqoC7v7EMgEWuUl8",
-      "finalId": "vTEhhaEYmxpyrl5q5Z7H"
+      "finalId": "vTEhhaEYmxpyrl5q5Z7H",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
       "userId": "ef-member-13",
       "name": "Sandeep",
-      "appPoints": 92.45,
-      "appPointsWithBonus": 92.45,
+      "alias": "Fitzee",
+      "appPoints": 90.2,
+      "appPointsWithBonus": 90.2,
       "displayPercents": {
         "bodyFat": 15.04,
-        "weight": 5.35,
-        "muscle": 0.6
+        "weight": 4.77,
+        "muscle": 0.33
       },
       "checkinAwards": [
         {
@@ -2103,25 +2080,61 @@
           "type": "finalSubmission",
           "date": "2026-12-15T16:00:32.352603+00:00",
           "bodyFatImpPct": 15.04,
-          "weightImpPct": 5.35,
-          "muscleImpPct": 0.6,
-          "pointsEarned": 92.45
+          "weightImpPct": 4.77,
+          "muscleImpPct": 0.33,
+          "pointsEarned": 90.2
         }
       ],
-      "infographicScore": 9.24,
+      "infographicScore": 9.02,
       "infographicPercents": {
         "bodyFat": 15.04,
-        "weight": 5.35,
-        "muscle": 0.6
+        "weight": 4.77,
+        "muscle": 0.33
       },
       "baselineId": "AAbeL9drXfaw2ugd4Ah1",
-      "finalId": "0soIEEzldXu4eNhVtwnZ"
+      "finalId": "0soIEEzldXu4eNhVtwnZ",
+      "verificationStatus": "APPROVED",
+      "note": null
+    },
+    {
+      "userId": "ef-member-14",
+      "name": "Sandeep",
+      "alias": "Sanny",
+      "appPoints": 46.8,
+      "appPointsWithBonus": 46.8,
+      "displayPercents": {
+        "bodyFat": 4.89,
+        "weight": 7.45,
+        "muscle": 0
+      },
+      "checkinAwards": [
+        {
+          "submissionId": "ChYSkly6xhHcOvvh37DS",
+          "type": "finalSubmission",
+          "date": "2026-12-06T03:41:51.655352+00:00",
+          "bodyFatImpPct": 4.89,
+          "weightImpPct": 7.45,
+          "muscleImpPct": 0,
+          "pointsEarned": 46.8
+        }
+      ],
+      "infographicScore": 4.68,
+      "infographicPercents": {
+        "bodyFat": 4.89,
+        "weight": 7.45,
+        "muscle": -5.91
+      },
+      "baselineId": "TuGVvt9LqElnqQHPbF5W",
+      "finalId": "ChYSkly6xhHcOvvh37DS",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
       "userId": "ef-member-09",
       "name": "Raj",
-      "appPoints": 34.85,
-      "appPointsWithBonus": 34.85,
+      "alias": "Raj",
+      "appPoints": 34.9,
+      "appPointsWithBonus": 34.9,
       "displayPercents": {
         "bodyFat": 4.96,
         "weight": 3.35,
@@ -2135,84 +2148,30 @@
           "bodyFatImpPct": 4.96,
           "weightImpPct": 3.35,
           "muscleImpPct": 0,
-          "pointsEarned": 34.85
+          "pointsEarned": 34.9
         }
       ],
-      "infographicScore": 3.17,
+      "infographicScore": 3.49,
       "infographicPercents": {
         "bodyFat": 4.96,
         "weight": 3.35,
-        "muscle": -1.57
+        "muscle": -1.58
       },
       "baselineId": "fa6a5guT5SBmg23i3HzR",
-      "finalId": "kCKzqOmeZ6RH08zjuN80"
-    },
-    {
-      "userId": "ef-member-06",
-      "name": "Paul",
-      "appPoints": 33.96,
-      "appPointsWithBonus": 33.96,
-      "displayPercents": {
-        "bodyFat": 5.02,
-        "weight": 2.79,
-        "muscle": 0
-      },
-      "checkinAwards": [
-        {
-          "submissionId": "yMx7goKYJ2610nicqBZn",
-          "type": "weeklyCheckIn",
-          "date": "2026-09-24T18:33:33.150533+00:00",
-          "bodyFatImpPct": 1.37,
-          "weightImpPct": 0.93,
-          "muscleImpPct": 0,
-          "pointsEarned": 9.64
-        },
-        {
-          "submissionId": "w1uXTkXV27jYE4P0Euwe",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-21T16:57:54.407816+00:00",
-          "bodyFatImpPct": 2.31,
-          "weightImpPct": 1.05,
-          "muscleImpPct": 0,
-          "pointsEarned": 14.7
-        },
-        {
-          "submissionId": "xAI0Wlu40MxHWDsJUZJo",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-13T21:54:56.567814+00:00",
-          "bodyFatImpPct": 1.42,
-          "weightImpPct": 0.84,
-          "muscleImpPct": 0,
-          "pointsEarned": 9.62
-        },
-        {
-          "submissionId": "0U2YSRZBB4Kb8btmLKBJ",
-          "type": "finalSubmission",
-          "date": "2026-12-15T16:02:17.175590+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0,
-          "muscleImpPct": 0,
-          "pointsEarned": 0
-        }
-      ],
-      "infographicScore": 1.13,
-      "infographicPercents": {
-        "bodyFat": 1.83,
-        "weight": 1.28,
-        "muscle": -0.86
-      },
-      "baselineId": "hDuOSlVjUwikIoJpl6uC",
-      "finalId": "0U2YSRZBB4Kb8btmLKBJ"
+      "finalId": "kCKzqOmeZ6RH08zjuN80",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
       "userId": "ef-member-08",
       "name": "praveen",
-      "appPoints": 24.84,
-      "appPointsWithBonus": 24.84,
+      "alias": "kumar",
+      "appPoints": 24.7,
+      "appPointsWithBonus": 24.7,
       "displayPercents": {
         "bodyFat": 4.26,
-        "weight": 0.9,
-        "muscle": 0.42
+        "weight": 0.91,
+        "muscle": 0.36
       },
       "checkinAwards": [
         {
@@ -2220,187 +2179,97 @@
           "type": "finalSubmission",
           "date": "2026-12-16T18:49:37.957989+00:00",
           "bodyFatImpPct": 4.26,
-          "weightImpPct": 0.9,
-          "muscleImpPct": 0.42,
-          "pointsEarned": 24.84
+          "weightImpPct": 0.91,
+          "muscleImpPct": 0.36,
+          "pointsEarned": 24.7
         }
       ],
-      "infographicScore": 2.48,
+      "infographicScore": 2.47,
       "infographicPercents": {
         "bodyFat": 4.26,
-        "weight": 0.9,
-        "muscle": 0.42
+        "weight": 0.91,
+        "muscle": 0.36
       },
       "baselineId": "YkLucdo1kKarf3JOXm7b",
-      "finalId": "uYYytG8WkkMbxUHZpSJQ"
+      "finalId": "uYYytG8WkkMbxUHZpSJQ",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
-      "userId": "ef-member-14",
-      "name": "Sandeep",
-      "appPoints": 17.85,
-      "appPointsWithBonus": 17.85,
+      "userId": "ef-member-06",
+      "name": "Paul",
+      "alias": "Paul",
+      "appPoints": 13,
+      "appPointsWithBonus": 13,
       "displayPercents": {
-        "bodyFat": 0,
-        "weight": 5.83,
+        "bodyFat": 1.83,
+        "weight": 1.28,
         "muscle": 0
       },
       "checkinAwards": [
         {
-          "submissionId": "9xN2ntUOb6sSx0udLhOe",
-          "type": "weeklyCheckIn",
-          "date": "2026-09-28T02:41:00.023983+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0,
-          "muscleImpPct": 0,
-          "pointsEarned": 0
-        },
-        {
-          "submissionId": "je81LPkTH3Qy1deJ9kUF",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-21T03:13:48.770431+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0.3,
-          "muscleImpPct": 0,
-          "pointsEarned": 0.9
-        },
-        {
-          "submissionId": "HVAQ61yz4rWnjXlXdmCX",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-26T02:37:18.797540+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0.2,
-          "muscleImpPct": 0,
-          "pointsEarned": 0.6
-        },
-        {
-          "submissionId": "MxpwlcNN5yrOaUz6xOux",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-15T03:40:49.680821+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0.71,
-          "muscleImpPct": 0,
-          "pointsEarned": 2.13
-        },
-        {
-          "submissionId": "i40xNE57uGWTIMhpesP8",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-21T04:32:30.167930+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 1.42,
-          "muscleImpPct": 0,
-          "pointsEarned": 4.26
-        },
-        {
-          "submissionId": "HKyoHcXYCsUW9m55A8N7",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-28T03:26:19.805830+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 1.44,
-          "muscleImpPct": 0,
-          "pointsEarned": 4.32
-        },
-        {
-          "submissionId": "ChYSkly6xhHcOvvh37DS",
+          "submissionId": "0U2YSRZBB4Kb8btmLKBJ",
           "type": "finalSubmission",
-          "date": "2026-12-06T03:41:51.655352+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 1.88,
+          "date": "2026-12-15T16:02:17.175590+00:00",
+          "bodyFatImpPct": 1.83,
+          "weightImpPct": 1.28,
           "muscleImpPct": 0,
-          "pointsEarned": 5.64
+          "pointsEarned": 13
         }
       ],
-      "infographicScore": -7.67,
+      "infographicScore": 1.3,
       "infographicPercents": {
-        "bodyFat": -15.52,
-        "weight": 5.83,
-        "muscle": -8.3
+        "bodyFat": 1.83,
+        "weight": 1.28,
+        "muscle": -0.89
       },
-      "baselineId": "TuGVvt9LqElnqQHPbF5W",
-      "finalId": "ChYSkly6xhHcOvvh37DS"
+      "baselineId": "hDuOSlVjUwikIoJpl6uC",
+      "finalId": "0U2YSRZBB4Kb8btmLKBJ",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
       "userId": "ef-member-03",
       "name": "Eshwar",
-      "appPoints": 9.33,
-      "appPointsWithBonus": 9.33,
+      "alias": "ECB",
+      "appPoints": 9.3,
+      "appPointsWithBonus": 9.3,
       "displayPercents": {
         "bodyFat": 0,
-        "weight": 3.11,
+        "weight": 3.1,
         "muscle": 0
       },
       "checkinAwards": [
-        {
-          "submissionId": "vgSG0S1fkUlPtMt8iMLi",
-          "type": "weeklyCheckIn",
-          "date": "2026-09-17T18:56:21.347000+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 3.11,
-          "muscleImpPct": 0,
-          "pointsEarned": 9.33
-        },
-        {
-          "submissionId": "XHfq2HQ7htRHviAxXMgu",
-          "type": "weeklyCheckIn",
-          "date": "2026-09-30T14:33:13.792027+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0,
-          "muscleImpPct": 0,
-          "pointsEarned": 0
-        },
-        {
-          "submissionId": "318hvEpBJxhSXZm2Elys",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-16T14:48:09.530521+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0,
-          "muscleImpPct": 0,
-          "pointsEarned": 0
-        },
-        {
-          "submissionId": "GeBYGs2K9g6y6Y4CiZg2",
-          "type": "weeklyCheckIn",
-          "date": "2026-10-26T14:11:25.275613+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0,
-          "muscleImpPct": 0,
-          "pointsEarned": 0
-        },
-        {
-          "submissionId": "rab0ABpCVsZziPzAfIPv",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-06T16:57:08.427229+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0,
-          "muscleImpPct": 0,
-          "pointsEarned": 0
-        },
         {
           "submissionId": "NbNQTkOsm9fLVioLPcFw",
           "type": "finalSubmission",
           "date": "2026-12-15T04:42:37.229611+00:00",
           "bodyFatImpPct": 0,
-          "weightImpPct": 0,
+          "weightImpPct": 3.1,
           "muscleImpPct": 0,
-          "pointsEarned": 0
+          "pointsEarned": 9.3
         }
       ],
-      "infographicScore": -7.69,
+      "infographicScore": 0.93,
       "infographicPercents": {
         "bodyFat": -0.88,
-        "weight": 3.11,
-        "muscle": -40.93
+        "weight": 3.1,
+        "muscle": -3.84
       },
       "baselineId": "PELd3ARKAArCRoaMvYBj",
-      "finalId": "NbNQTkOsm9fLVioLPcFw"
+      "finalId": "NbNQTkOsm9fLVioLPcFw",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
       "userId": "ef-member-11",
       "name": "Rex",
-      "appPoints": 7.12,
-      "appPointsWithBonus": 7.12,
+      "alias": "TREX",
+      "appPoints": 7.1,
+      "appPointsWithBonus": 7.1,
       "displayPercents": {
         "bodyFat": 0.98,
-        "weight": 0.74,
+        "weight": 0.73,
         "muscle": 0
       },
       "checkinAwards": [
@@ -2409,23 +2278,41 @@
           "type": "finalSubmission",
           "date": "2026-12-16T18:22:49.817081+00:00",
           "bodyFatImpPct": 0.98,
-          "weightImpPct": 0.74,
+          "weightImpPct": 0.73,
           "muscleImpPct": 0,
-          "pointsEarned": 7.12
+          "pointsEarned": 7.1
         }
       ],
-      "infographicScore": -5.77,
+      "infographicScore": 0.71,
       "infographicPercents": {
         "bodyFat": 0.98,
-        "weight": 0.74,
-        "muscle": -32.43
+        "weight": 0.73,
+        "muscle": -0.24
       },
       "baselineId": "zOcf9YmfMm5cxb7fb8UF",
-      "finalId": "97mwe0Jn3nMfj52bgRHR"
+      "finalId": "97mwe0Jn3nMfj52bgRHR",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
       "userId": "ef-member-04",
       "name": "Naveen Vanam",
+      "alias": null,
+      "appPoints": 0,
+      "appPointsWithBonus": 0,
+      "displayPercents": null,
+      "checkinAwards": [],
+      "infographicScore": null,
+      "infographicPercents": null,
+      "baselineId": "10msHVbcbhlJvIodg8Rn",
+      "finalId": null,
+      "verificationStatus": null,
+      "note": "No approved baseline + final (not scored under baseline->final method)."
+    },
+    {
+      "userId": "ef-member-05",
+      "name": "Neeraj",
+      "alias": "Neeraj",
       "appPoints": 0,
       "appPointsWithBonus": 0,
       "displayPercents": {
@@ -2435,81 +2322,105 @@
       },
       "checkinAwards": [
         {
-          "submissionId": "wzs0bcoo2ROe6IricaO1",
-          "type": "weeklyCheckIn",
-          "date": "2026-09-27T16:13:57.565873+00:00",
-          "bodyFatImpPct": 0,
-          "weightImpPct": 0,
-          "muscleImpPct": 0,
-          "pointsEarned": 0
-        },
-        {
-          "submissionId": "DnqjbAMvS3mlAxbuFx8z",
-          "type": "weeklyCheckIn",
-          "date": "2026-11-28T19:18:14.368138+00:00",
+          "submissionId": "dOawcbHKVB9doJbGcyKE",
+          "type": "finalSubmission",
+          "date": "2026-12-15T18:50:17.755825+00:00",
           "bodyFatImpPct": 0,
           "weightImpPct": 0,
           "muscleImpPct": 0,
           "pointsEarned": 0
         }
       ],
-      "infographicScore": -1.55,
+      "infographicScore": null,
       "infographicPercents": {
-        "bodyFat": -2.56,
-        "weight": -0.24,
-        "muscle": -1.01
+        "bodyFat": 0,
+        "weight": 0,
+        "muscle": 0
       },
-      "baselineId": "10msHVbcbhlJvIodg8Rn",
-      "finalId": "DnqjbAMvS3mlAxbuFx8z"
+      "baselineId": "4ZiN6RQuW8JpmHvDptfc",
+      "finalId": "dOawcbHKVB9doJbGcyKE",
+      "verificationStatus": "NEEDS_CLARIFICATION",
+      "note": "Parked at 0 pending clarification (final set = baseline)."
     },
     {
       "userId": "ef-member-10",
       "name": "Ramnath",
+      "alias": null,
       "appPoints": 0,
       "appPointsWithBonus": 0,
+      "displayPercents": null,
       "checkinAwards": [],
       "infographicScore": null,
-      "note": "no scorable baseline+progress+final"
+      "infographicPercents": null,
+      "baselineId": "4e2EiDS7I94gQLcpOJ0l",
+      "finalId": null,
+      "verificationStatus": null,
+      "note": "No approved baseline + final (not scored under baseline->final method)."
     },
     {
       "userId": "ef-member-17",
       "name": "Sunny",
+      "alias": null,
       "appPoints": 0,
       "appPointsWithBonus": 0,
+      "displayPercents": null,
       "checkinAwards": [],
       "infographicScore": null,
-      "note": "no scorable baseline+progress+final"
+      "infographicPercents": null,
+      "baselineId": "B6NbxlDNoMefRGzBgL7P",
+      "finalId": null,
+      "verificationStatus": null,
+      "note": "No approved baseline + final (not scored under baseline->final method)."
     },
     {
       "userId": "ef-member-18",
       "name": "Swapnil",
+      "alias": null,
       "appPoints": 0,
       "appPointsWithBonus": 0,
+      "displayPercents": null,
       "checkinAwards": [],
       "infographicScore": null,
-      "note": "no scorable baseline+progress+final"
+      "infographicPercents": null,
+      "baselineId": "BNK5xyThsLB81vEXp3dP",
+      "finalId": null,
+      "verificationStatus": null,
+      "note": "No approved baseline + final (not scored under baseline->final method)."
     },
     {
       "userId": "ef-member-12",
       "name": "Robin",
+      "alias": null,
       "appPoints": 0,
       "appPointsWithBonus": 0,
+      "displayPercents": null,
       "checkinAwards": [],
       "infographicScore": null,
-      "note": "no scorable baseline+progress+final"
+      "infographicPercents": null,
+      "baselineId": "XrIbvGRcB6M2mPJFYbRy",
+      "finalId": null,
+      "verificationStatus": null,
+      "note": "No approved baseline + final (not scored under baseline->final method)."
     },
     {
       "userId": "ef-member-01",
       "name": "Ankur",
+      "alias": null,
       "appPoints": 0,
       "appPointsWithBonus": 0,
+      "displayPercents": null,
       "checkinAwards": [],
       "infographicScore": null,
-      "note": "no scorable baseline+progress+final"
+      "infographicPercents": null,
+      "baselineId": "anCbCMw1VKM42iu75Hgi",
+      "finalId": null,
+      "verificationStatus": null,
+      "note": "No approved baseline + final (not scored under baseline->final method)."
     },
     {
       "userId": "ef-member-07",
       "name": "Prabaharan",
+      "alias": "Praba",
       "appPoints": 0,
       "appPointsWithBonus": 0,
       "displayPercents": {
@@ -2528,32 +2439,46 @@
           "pointsEarned": 0
         }
       ],
-      "infographicScore": -7.06,
+      "infographicScore": 0,
       "infographicPercents": {
         "bodyFat": -12.65,
-        "weight": -1.71,
+        "weight": -1.7,
         "muscle": -1.11
       },
       "baselineId": "vJzWDPl3MOz7T8Tvpp2h",
-      "finalId": "ce3fuL2mQ77GG3uRMyCF"
+      "finalId": "ce3fuL2mQ77GG3uRMyCF",
+      "verificationStatus": "APPROVED",
+      "note": null
     },
     {
       "userId": "ef-member-19",
       "name": "Varun",
+      "alias": null,
       "appPoints": 0,
       "appPointsWithBonus": 0,
+      "displayPercents": null,
       "checkinAwards": [],
       "infographicScore": null,
-      "note": "no scorable baseline+progress+final"
+      "infographicPercents": null,
+      "baselineId": "cujur0HKr51qWDh6CUPA",
+      "finalId": null,
+      "verificationStatus": null,
+      "note": "No approved baseline + final (not scored under baseline->final method)."
     },
     {
       "userId": "ef-member-16",
       "name": "Sudheera Vanam",
+      "alias": null,
       "appPoints": 0,
       "appPointsWithBonus": 0,
+      "displayPercents": null,
       "checkinAwards": [],
       "infographicScore": null,
-      "note": "no scorable baseline+progress+final"
+      "infographicPercents": null,
+      "baselineId": "ruWecAwwij8ta3sFC9u9",
+      "finalId": null,
+      "verificationStatus": null,
+      "note": "No approved baseline + final (not scored under baseline->final method)."
     }
   ],
   "leaderboard": {
@@ -2562,115 +2487,153 @@
         "rank": 1,
         "userId": "ef-member-15",
         "name": "Shrini",
-        "points": 196.63
+        "alias": "Ranatunga",
+        "points": 174.6,
+        "pending": false
       },
       {
         "rank": 2,
-        "userId": "ef-member-05",
-        "name": "Neeraj",
-        "points": 162.9
+        "userId": "ef-member-02",
+        "name": "Arun",
+        "alias": "Spider Man",
+        "points": 116.1,
+        "pending": false
       },
       {
         "rank": 3,
-        "userId": "ef-member-02",
-        "name": "Arun",
-        "points": 126.48
+        "userId": "ef-member-13",
+        "name": "Sandeep",
+        "alias": "Fitzee",
+        "points": 90.2,
+        "pending": false
       },
       {
         "rank": 4,
-        "userId": "ef-member-13",
+        "userId": "ef-member-14",
         "name": "Sandeep",
-        "points": 92.45
+        "alias": "Sanny",
+        "points": 46.8,
+        "pending": false
       },
       {
         "rank": 5,
         "userId": "ef-member-09",
         "name": "Raj",
-        "points": 34.85
+        "alias": "Raj",
+        "points": 34.9,
+        "pending": false
       },
       {
         "rank": 6,
-        "userId": "ef-member-06",
-        "name": "Paul",
-        "points": 33.96
+        "userId": "ef-member-08",
+        "name": "praveen",
+        "alias": "kumar",
+        "points": 24.7,
+        "pending": false
       },
       {
         "rank": 7,
-        "userId": "ef-member-08",
-        "name": "praveen",
-        "points": 24.84
+        "userId": "ef-member-06",
+        "name": "Paul",
+        "alias": "Paul",
+        "points": 13,
+        "pending": false
       },
       {
         "rank": 8,
-        "userId": "ef-member-14",
-        "name": "Sandeep",
-        "points": 17.85
+        "userId": "ef-member-03",
+        "name": "Eshwar",
+        "alias": "ECB",
+        "points": 9.3,
+        "pending": false
       },
       {
         "rank": 9,
-        "userId": "ef-member-03",
-        "name": "Eshwar",
-        "points": 9.33
+        "userId": "ef-member-11",
+        "name": "Rex",
+        "alias": "TREX",
+        "points": 7.1,
+        "pending": false
       },
       {
         "rank": 10,
-        "userId": "ef-member-11",
-        "name": "Rex",
-        "points": 7.12
+        "userId": "ef-member-04",
+        "name": "Naveen Vanam",
+        "alias": null,
+        "points": 0,
+        "pending": false
       },
       {
         "rank": 11,
-        "userId": "ef-member-04",
-        "name": "Naveen Vanam",
-        "points": 0
+        "userId": "ef-member-05",
+        "name": "Neeraj",
+        "alias": "Neeraj",
+        "points": 0,
+        "pending": true
       },
       {
         "rank": 12,
         "userId": "ef-member-10",
         "name": "Ramnath",
-        "points": 0
+        "alias": null,
+        "points": 0,
+        "pending": false
       },
       {
         "rank": 13,
         "userId": "ef-member-17",
         "name": "Sunny",
-        "points": 0
+        "alias": null,
+        "points": 0,
+        "pending": false
       },
       {
         "rank": 14,
         "userId": "ef-member-18",
         "name": "Swapnil",
-        "points": 0
+        "alias": null,
+        "points": 0,
+        "pending": false
       },
       {
         "rank": 15,
         "userId": "ef-member-12",
         "name": "Robin",
-        "points": 0
+        "alias": null,
+        "points": 0,
+        "pending": false
       },
       {
         "rank": 16,
         "userId": "ef-member-01",
         "name": "Ankur",
-        "points": 0
+        "alias": null,
+        "points": 0,
+        "pending": false
       },
       {
         "rank": 17,
         "userId": "ef-member-07",
         "name": "Prabaharan",
-        "points": 0
+        "alias": "Praba",
+        "points": 0,
+        "pending": false
       },
       {
         "rank": 18,
         "userId": "ef-member-19",
         "name": "Varun",
-        "points": 0
+        "alias": null,
+        "points": 0,
+        "pending": false
       },
       {
         "rank": 19,
         "userId": "ef-member-16",
         "name": "Sudheera Vanam",
-        "points": 0
+        "alias": null,
+        "points": 0,
+        "pending": false
       }
     ],
     "byInfographicMethod": [
@@ -2678,73 +2641,71 @@
         "rank": 1,
         "userId": "ef-member-15",
         "name": "Shrini",
-        "score": 16.7
+        "alias": "Ranatunga",
+        "score": 17.46
       },
       {
         "rank": 2,
-        "userId": "ef-member-05",
-        "name": "Neeraj",
-        "score": 16.29
+        "userId": "ef-member-02",
+        "name": "Arun",
+        "alias": "Spider Man",
+        "score": 11.61
       },
       {
         "rank": 3,
-        "userId": "ef-member-02",
-        "name": "Arun",
-        "score": 11.14
+        "userId": "ef-member-13",
+        "name": "Sandeep",
+        "alias": "Fitzee",
+        "score": 9.02
       },
       {
         "rank": 4,
-        "userId": "ef-member-13",
+        "userId": "ef-member-14",
         "name": "Sandeep",
-        "score": 9.24
+        "alias": "Sanny",
+        "score": 4.68
       },
       {
         "rank": 5,
         "userId": "ef-member-09",
         "name": "Raj",
-        "score": 3.17
+        "alias": "Raj",
+        "score": 3.49
       },
       {
         "rank": 6,
         "userId": "ef-member-08",
         "name": "praveen",
-        "score": 2.48
+        "alias": "kumar",
+        "score": 2.47
       },
       {
         "rank": 7,
         "userId": "ef-member-06",
         "name": "Paul",
-        "score": 1.13
+        "alias": "Paul",
+        "score": 1.3
       },
       {
         "rank": 8,
-        "userId": "ef-member-04",
-        "name": "Naveen Vanam",
-        "score": -1.55
+        "userId": "ef-member-03",
+        "name": "Eshwar",
+        "alias": "ECB",
+        "score": 0.93
       },
       {
         "rank": 9,
         "userId": "ef-member-11",
         "name": "Rex",
-        "score": -5.77
+        "alias": "TREX",
+        "score": 0.71
       },
       {
         "rank": 10,
         "userId": "ef-member-07",
         "name": "Prabaharan",
-        "score": -7.06
-      },
-      {
-        "rank": 11,
-        "userId": "ef-member-14",
-        "name": "Sandeep",
-        "score": -7.67
-      },
-      {
-        "rank": 12,
-        "userId": "ef-member-03",
-        "name": "Eshwar",
-        "score": -7.69
+        "alias": "Praba",
+        "score": 0
       }
     ]
   }

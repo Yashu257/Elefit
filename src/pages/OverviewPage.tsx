@@ -33,7 +33,8 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { useAppSettings } from '../context/AppSettingsContext';
 import { ErrorState, PageSkeleton } from '../components/ui/StateViews';
 import { EleFitLogo } from '../components/ui/EleFitLogo';
-import { ELEFIT_PRODUCTS, ELEFIT_STORE_INFO } from '../data/elefitProducts';
+import { StoreRegionSelector } from '../components/ui/StoreRegionSelector';
+import { getFeaturedProducts, getRegionalStore } from '../data/elefitProducts';
 import {
   formatMonthDay,
   formatNumber,
@@ -123,17 +124,20 @@ function MedalCircle({ rank }: { rank: number }) {
 }
 
 export function OverviewPage() {
-  const { displayUnit } = useAppSettings();
+  const { displayUnit, storeRegion, setStoreRegion, session } = useAppSettings();
   const [podiumMode, setPodiumMode] = useState<'app' | 'infographic'>('app');
 
-  const { data, loading, error, reload } = useAsyncData(async () => {
-    const [overview, achievements, registry] = await Promise.all([
-      challengeDataService.getOverviewStats(),
-      challengeDataService.getCommunityAchievements(),
-      challengeDataService.getChallengeRegistry(),
-    ]);
-    return { overview, achievements, registry };
-  });
+  const { data, loading, error, reload } = useAsyncData(
+    async () => {
+      const [overview, achievements, registry] = await Promise.all([
+        challengeDataService.getOverviewStats(),
+        challengeDataService.getCommunityAchievements(),
+        challengeDataService.getChallengeRegistry(),
+      ]);
+      return { overview, achievements, registry };
+    },
+    [session.isAuthenticated, session.role],
+  );
 
   if (loading) {
     return (
@@ -153,7 +157,8 @@ export function OverviewPage() {
   const { overview, achievements, registry } = data;
   const activeChallenge = registry[0];
   const leaders = podiumMode === 'app' ? overview.topAppLeaders : overview.topInfographicLeaders;
-  const featuredProducts = ELEFIT_PRODUCTS.filter((p) => p.featuredOnOverview);
+  const activeStore = getRegionalStore(storeRegion);
+  const featuredProducts = getFeaturedProducts(storeRegion);
 
   const rowTint = (rank: number) => {
     if (rank === 1)
@@ -529,11 +534,11 @@ export function OverviewPage() {
                       {leader.displayName.slice(0, 1).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-bold text-[#111619]">
+                      <p className="break-words font-display text-sm leading-snug font-bold text-[#111619]">
                         {leader.displayName}
                       </p>
                       <p className="whitespace-nowrap text-[11px] text-slate-500">
-                        {leader.approvedSubmissionCount} check-ins
+                        {leader.approvedSubmissionCount} approved
                       </p>
                     </div>
                   </div>
@@ -638,20 +643,22 @@ export function OverviewPage() {
           </div>
         </section>
 
-        {/* EXPLORE ELEFIT PRODUCTS + BRAND LIFESTYLE BANNER (Matches Integrated Mockup) */}
+        {/* EXPLORE ELEFIT PRODUCTS + BRAND LIFESTYLE BANNER (India & International) */}
         <section className="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-12">
-          {/* Left: Authentic EleFit Products Row */}
+          {/* Left: Authentic Regional EleFit Products */}
           <div className="lg:col-span-8">
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
-                <h2 className="font-display text-xl font-extrabold text-[#111619]">
-                  Explore EleFit Products
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Authentic training gear and smart scales from{' '}
-                  <span className="font-semibold text-slate-700">
-                    {ELEFIT_STORE_INFO.storeLabel}
-                  </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="font-display text-xl font-extrabold text-[#111619]">
+                    Explore EleFit Products
+                  </h2>
+                  <StoreRegionSelector region={storeRegion} onChange={setStoreRegion} />
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  Authentic gear from{' '}
+                  <span className="font-semibold text-slate-700">{activeStore.storeLabel}</span> ·{' '}
+                  {activeStore.currencyLabel} pricing
                 </p>
               </div>
               <div className="flex items-center gap-4">
@@ -662,10 +669,10 @@ export function OverviewPage() {
                   Browse Catalog
                 </Link>
                 <a
-                  href={ELEFIT_STORE_INFO.allProductsUrl}
+                  href={activeStore.allProductsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#2E7D1B] transition hover:text-[#1E5611]"
+                  className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#2E7D1B] transition hover:text-[#1E5611]"
                 >
                   View All Products
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -680,10 +687,15 @@ export function OverviewPage() {
                   href={product.productUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs transition hover:-translate-y-0.5 hover:border-[#8BE024] hover:shadow-md"
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs transition hover:-translate-y-0.5 hover:border-[#8BE024] hover:shadow-md"
                 >
                   <div>
-                    <div className="flex h-36 items-center justify-center overflow-hidden rounded-xl bg-[#F8FAF6] p-3">
+                    <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl bg-[#F8FAF6] p-3">
+                      {product.onSale && (
+                        <span className="absolute top-2 left-2 rounded-full bg-[#111619] px-2 py-0.5 text-[10px] font-extrabold text-[#9AE62E]">
+                          Sale
+                        </span>
+                      )}
                       <img
                         src={product.imageUrl}
                         alt={product.officialTitle}
@@ -699,11 +711,18 @@ export function OverviewPage() {
                     </p>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between pt-2">
-                    <span className="font-display text-sm font-extrabold text-[#2E7D1B] tabular-nums">
-                      {product.priceDisplay}
-                    </span>
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#EEF9E1] text-[#357A12] transition group-hover:bg-[#9AE62E] group-hover:text-[#111619]">
+                  <div className="mt-3 flex items-center justify-between gap-2 pt-2">
+                    <div className="min-w-0">
+                      <span className="font-display text-sm font-extrabold text-[#2E7D1B] tabular-nums">
+                        {product.priceDisplay}
+                      </span>
+                      {product.compareAtPriceDisplay && (
+                        <span className="ml-1.5 text-[11px] text-slate-400 line-through tabular-nums">
+                          {product.compareAtPriceDisplay}
+                        </span>
+                      )}
+                    </div>
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EEF9E1] text-[#357A12] transition group-hover:bg-[#9AE62E] group-hover:text-[#111619]">
                       <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
@@ -712,7 +731,7 @@ export function OverviewPage() {
             </div>
           </div>
 
-          {/* Right: EleFit Brand Lifestyle Feature Card (Matches Mockup) */}
+          {/* Right: EleFit Brand Lifestyle Feature Card */}
           <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-[#111619] p-6 text-white shadow-lg lg:col-span-4">
             <div
               className="pointer-events-none absolute -top-16 -right-16 h-52 w-52 rounded-full opacity-25 blur-3xl"
@@ -739,12 +758,12 @@ export function OverviewPage() {
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <a
-                href={ELEFIT_STORE_INFO.homepageUrl}
+                href={activeStore.homepageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-white/15 hover:text-white"
               >
-                Official Store
+                {activeStore.label} Store
                 <ExternalLink className="h-3 w-3" />
               </a>
             </div>

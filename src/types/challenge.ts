@@ -38,6 +38,7 @@ export interface RawScoringConfig {
 export interface RawParticipant {
   userId: string;
   name: string;
+  alias?: string | null;
   email: string;
   status: string;
   eligibleForPrizes: boolean;
@@ -46,6 +47,9 @@ export interface RawParticipant {
   hasApprovedBaseline: boolean;
   hasApprovedFinal: boolean;
   approvedSubmissionCount: number;
+  verificationStatus?: string | null;
+  verificationNotes?: string;
+  parked?: boolean;
 }
 
 export type SubmissionType = 'baseline' | 'weeklyCheckIn' | 'finalSubmission' | string;
@@ -109,7 +113,9 @@ export interface RawAppLeaderboardEntry {
   rank: number;
   userId: string;
   name: string;
+  alias?: string | null;
   points: number;
+  pending?: boolean;
   previousRank?: number | null;
 }
 
@@ -117,6 +123,7 @@ export interface RawInfographicLeaderboardEntry {
   rank: number;
   userId: string;
   name: string;
+  alias?: string | null;
   score: number;
   previousRank?: number | null;
 }
@@ -176,6 +183,7 @@ export interface ParticipantSummary {
   publicId: string;
   displayName: string;
   rawName: string;
+  alias?: string | null;
   disambiguatorTag: string | null;
   status: string;
   eligibleForPrizes: boolean;
@@ -259,6 +267,8 @@ export interface LeaderboardRow {
   previousRank: number | null;
   publicId: string;
   displayName: string;
+  rawName?: string;
+  alias?: string | null;
   score: number;
   bonusPoints: number;
   status: string;
@@ -269,6 +279,8 @@ export interface LeaderboardRow {
   hasApprovedFinal: boolean;
   approvedSubmissionCount: number;
   percents: MetricPercents | null;
+  /** True when a participant is parked pending clarification (e.g. Neeraj) */
+  pendingClarification?: boolean;
   /** Marks entries ranked in Infographic view whose final comparison came from a weekly check-in rather than a formal finalSubmission */
   usesInterimComparison?: boolean;
 }

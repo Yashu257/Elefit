@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ExternalLink,
-  Globe,
   Headphones,
   LogOut,
   Menu,
@@ -15,8 +14,9 @@ import {
   X,
 } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { ELEFIT_STORE_INFO } from '../../data/elefitProducts';
+import { getRegionalStore } from '../../data/elefitProducts';
 import { EleFitLogo } from '../ui/EleFitLogo';
+import { StoreRegionSelector } from '../ui/StoreRegionSelector';
 
 const NAV_LINKS = [
   { to: '/', label: 'Challenge', end: true },
@@ -30,7 +30,17 @@ export function PortalLayout({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { displayUnit, setDisplayUnit, session, signOut, canAccessAdmin } = useAppSettings();
+  const {
+    displayUnit,
+    setDisplayUnit,
+    storeRegion,
+    setStoreRegion,
+    session,
+    signOut,
+    canAccessAdmin,
+  } = useAppSettings();
+
+  const store = getRegionalStore(storeRegion);
 
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -119,13 +129,12 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               ))}
             </div>
 
-            <span
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300"
-              title="Official EleFit India Store (INR)"
-            >
-              <Globe className="h-3 w-3 text-slate-400" />
-              IN
-            </span>
+            <StoreRegionSelector
+              region={storeRegion}
+              onChange={setStoreRegion}
+              variant="on-dark"
+              compact
+            />
 
             {session.isAuthenticated ? (
               <div className="flex items-center gap-1.5">
@@ -162,7 +171,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
             )}
 
             <a
-              href={ELEFIT_STORE_INFO.aiCoachUrl}
+              href={store.aiCoachUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="elefit-neon-btn inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-extrabold transition xl:px-4"
@@ -243,7 +252,17 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               )}
             </nav>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-4">
+            <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
+              <span className="text-xs font-semibold text-slate-400">Store Region</span>
+              <StoreRegionSelector
+                region={storeRegion}
+                onChange={setStoreRegion}
+                variant="on-dark"
+                compact
+              />
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-3">
               {session.isAuthenticated ? (
                 <button
                   type="button"
@@ -265,7 +284,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               )}
 
               <a
-                href={ELEFIT_STORE_INFO.aiCoachUrl}
+                href={store.aiCoachUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="elefit-neon-btn flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold"
@@ -289,8 +308,12 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               <div className="flex items-center gap-3">
                 <Store className="h-5 w-5 shrink-0 text-[#9AE62E]" />
                 <div>
-                  <p className="text-xs font-bold text-white">Official EleFit Store</p>
-                  <p className="text-[11px] text-slate-400">Authentic EleFit India catalog</p>
+                  <p className="text-xs font-bold text-white">
+                    Official EleFit {store.label} Store
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    {store.flag} {store.storeLabel} ({store.currencyLabel})
+                  </p>
                 </div>
               </div>
 
@@ -303,7 +326,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               </div>
 
               <a
-                href={ELEFIT_STORE_INFO.refundPolicyUrl}
+                href={store.refundPolicyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex items-center gap-3"
@@ -311,14 +334,14 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                 <RotateCcw className="h-5 w-5 shrink-0 text-[#9AE62E]" />
                 <div>
                   <p className="text-xs font-bold text-white group-hover:text-[#9AE62E]">
-                    15-Day Return Policy
+                    Return Policy
                   </p>
-                  <p className="text-[11px] text-slate-400">Eligible unworn items</p>
+                  <p className="text-[11px] text-slate-400">Official store terms</p>
                 </div>
               </a>
 
               <a
-                href={ELEFIT_STORE_INFO.contactUrl}
+                href={store.contactUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex items-center gap-3"
@@ -328,22 +351,20 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                   <p className="text-xs font-bold text-white group-hover:text-[#9AE62E]">
                     Customer Support
                   </p>
-                  <p className="text-[11px] text-slate-400">{ELEFIT_STORE_INFO.supportEmail}</p>
+                  <p className="text-[11px] text-slate-400">{store.supportEmail}</p>
                 </div>
               </a>
 
               <div className="flex lg:justify-end">
                 <a
-                  href={ELEFIT_STORE_INFO.homepageUrl}
+                  href={store.homepageUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex w-full items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-left transition hover:border-[#9AE62E]/50 hover:bg-white/10 lg:w-auto"
                 >
                   <div>
                     <p className="text-xs font-bold text-white">Visit the Main Website</p>
-                    <p className="font-mono text-[11px] text-[#9AE62E]">
-                      {ELEFIT_STORE_INFO.storeLabel}
-                    </p>
+                    <p className="font-mono text-[11px] text-[#9AE62E]">{store.storeLabel}</p>
                   </div>
                   <ExternalLink className="h-4 w-4 shrink-0 text-slate-300" />
                 </a>

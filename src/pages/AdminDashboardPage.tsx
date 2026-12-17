@@ -12,6 +12,7 @@ import {
   Globe,
   Lock,
   MessageSquareHeart,
+  Search,
   Shield,
   ShieldCheck,
   Star,
@@ -38,27 +39,41 @@ export function AdminDashboardPage() {
   const { canAccessAdmin, session } = useAppSettings();
   const [activeTab, setActiveTab] = useState<AdminTab>('verification');
   const [matrixFilter, setMatrixFilter] = useState<MatrixFilter>('all');
+  const [matrixSearch, setMatrixSearch] = useState('');
 
-  const { data, loading, error, reload } = useAsyncData(async () => {
-    const [adminOverview, feedbackAnalytics, publishedMeta, registry] = await Promise.all([
-      challengeDataService.getAdminOverview(),
-      feedbackService.getFeedbackAnalytics('thunder-fall-2026'),
-      challengeDataService.getPublishedLeaderboardMeta(),
-      challengeDataService.getChallengeRegistry(),
-    ]);
-    return { adminOverview, feedbackAnalytics, publishedMeta, registry };
-  }, [activeTab]);
+  const { data, loading, error, reload } = useAsyncData(
+    async () => {
+      const [adminOverview, feedbackAnalytics, publishedMeta, registry] = await Promise.all([
+        challengeDataService.getAdminOverview(),
+        feedbackService.getFeedbackAnalytics('thunder-fall-2026'),
+        challengeDataService.getPublishedLeaderboardMeta(),
+        challengeDataService.getChallengeRegistry(),
+      ]);
+      return { adminOverview, feedbackAnalytics, publishedMeta, registry };
+    },
+    [activeTab, session.isAuthenticated, session.role],
+  );
 
   const filteredMatrix = useMemo(() => {
     if (!data) return [];
+    const q = matrixSearch.trim().toLowerCase();
     return data.adminOverview.allParticipants.filter((p) => {
+      if (q) {
+        const matchesDisplay = p.displayName.toLowerCase().includes(q);
+        const matchesPrimary = p.rawName.toLowerCase().includes(q);
+        const matchesAlias = p.alias?.toLowerCase().includes(q) ?? false;
+        const matchesId = p.publicId.toLowerCase().includes(q);
+        if (!matchesDisplay && !matchesPrimary && !matchesAlias && !matchesId) {
+          return false;
+        }
+      }
       if (matrixFilter === 'complete') return p.hasApprovedBaseline && p.hasApprovedFinal;
       if (matrixFilter === 'pendingFinal') return !p.hasApprovedFinal;
       if (matrixFilter === 'disqualified') return p.disqualified;
       if (matrixFilter === 'ineligible') return !p.eligibleForPrizes || p.disqualified;
       return true;
     });
-  }, [data, matrixFilter]);
+  }, [data, matrixFilter, matrixSearch]);
 
   if (session.isAuthLoading) {
     return (
@@ -152,7 +167,9 @@ export function AdminDashboardPage() {
                   Admin-Only Operations Console
                 </span>
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">
-                  Read-Only Local Snapshot
+                  {adminOverview.challenge.dataSourceMode === 'firestore'
+                    ? 'Live Cloud Firestore (Read-Only)'
+                    : 'Snapshot Fallback (Firestore Rules Restricted)'}
                 </span>
               </div>
               <h1 className="mt-2.5 font-display text-2xl font-extrabold sm:text-3xl">
@@ -346,7 +363,18 @@ export function AdminDashboardPage() {
               subtitle={`Showing ${filteredMatrix.length} of ${adminOverview.allParticipants.length} enrolled participants`}
               noPadding
               action={
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative w-full sm:w-56">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={matrixSearch}
+                      onChange={(e) => setMatrixSearch(e.target.value)}
+                      placeholder="Search name or alias..."
+                      className="w-full rounded-full border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#65C419] focus:outline-none"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
                   {(
                     [
                       ['all', 'All'],
@@ -369,6 +397,7 @@ export function AdminDashboardPage() {
                       {label}
                     </button>
                   ))}
+                  </div>
                 </div>
               }
             >

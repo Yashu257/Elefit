@@ -11,10 +11,13 @@ import {
   Store,
   Trophy,
 } from 'lucide-react';
-import { ELEFIT_STORE_INFO } from '../data/elefitProducts';
+import { ELEFIT_BRAND_INFO, getRegionalStore } from '../data/elefitProducts';
+import { useAppSettings } from '../context/AppSettingsContext';
 import { EleFitLogo } from '../components/ui/EleFitLogo';
 
 export function AboutEleFitPage() {
+  const { storeRegion } = useAppSettings();
+  const store = getRegionalStore(storeRegion);
   return (
     <div className="pb-10">
       {/* Hero Banner */}
@@ -25,7 +28,7 @@ export function AboutEleFitPage() {
             Where Fitness Meets Focus
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            {ELEFIT_STORE_INFO.brandMission}
+            {ELEFIT_BRAND_INFO.brandMission}
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
@@ -36,7 +39,7 @@ export function AboutEleFitPage() {
               Back to Thunder Challenge
             </Link>
             <a
-              href={ELEFIT_STORE_INFO.aboutUrl}
+              href={store.aboutUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-white/10 sm:text-sm"
@@ -103,7 +106,7 @@ export function AboutEleFitPage() {
               composition insights built to support your everyday fitness lifestyle.
             </p>
             <a
-              href={ELEFIT_STORE_INFO.aiCoachUrl}
+              href={store.aiCoachUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-[#2E7D1B] hover:underline"
@@ -127,10 +130,10 @@ export function AboutEleFitPage() {
               <div className="flex items-start gap-2.5 rounded-2xl bg-[#F8FAF6] p-3.5">
                 <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-[#4D9E15]" />
                 <div>
-                  <p className="font-bold text-[#111619]">15-Day Return Policy</p>
-                  <p className="mt-0.5">{ELEFIT_STORE_INFO.returnPolicySummary}</p>
+                  <p className="font-bold text-[#111619]">Return Policy ({store.label})</p>
+                  <p className="mt-0.5">{store.returnPolicySummary}</p>
                   <a
-                    href={ELEFIT_STORE_INFO.refundPolicyUrl}
+                    href={store.refundPolicyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-1 inline-flex items-center gap-1 font-bold text-[#2E7D1B] hover:underline"
@@ -147,12 +150,12 @@ export function AboutEleFitPage() {
                   <p className="mt-0.5">
                     Official terms and privacy policies are published directly on{' '}
                     <a
-                      href={ELEFIT_STORE_INFO.homepageUrl}
+                      href={store.homepageUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-bold text-[#2E7D1B] hover:underline"
                     >
-                      {ELEFIT_STORE_INFO.storeLabel}
+                      {store.storeLabel}
                     </a>
                     .
                   </p>
@@ -166,31 +169,31 @@ export function AboutEleFitPage() {
               Contact EleFit Support
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Official contact channels published on {ELEFIT_STORE_INFO.storeLabel}
+              Official contact channels published on {store.storeLabel}
             </p>
             <div className="mt-4 space-y-3 text-xs">
               <a
-                href={`mailto:${ELEFIT_STORE_INFO.supportEmail}`}
+                href={`mailto:${store.supportEmail}`}
                 className="flex items-center justify-between rounded-2xl bg-[#F8FAF6] px-4 py-3 font-semibold text-[#111619] transition hover:bg-[#EEF9E1]"
               >
                 <span className="inline-flex items-center gap-2.5">
                   <Mail className="h-4 w-4 text-[#4D9E15]" />
-                  {ELEFIT_STORE_INFO.supportEmail}
+                  {store.supportEmail}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
               </a>
               <a
-                href={`tel:${ELEFIT_STORE_INFO.supportPhone.replace(/\s+/g, '')}`}
+                href={`tel:${store.supportPhone.replace(/\s+/g, '')}`}
                 className="flex items-center justify-between rounded-2xl bg-[#F8FAF6] px-4 py-3 font-semibold text-[#111619] transition hover:bg-[#EEF9E1]"
               >
                 <span className="inline-flex items-center gap-2.5">
                   <Phone className="h-4 w-4 text-[#4D9E15]" />
-                  {ELEFIT_STORE_INFO.supportPhone}
+                  {store.supportPhone}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
               </a>
               <a
-                href={ELEFIT_STORE_INFO.contactUrl}
+                href={store.contactUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-between rounded-2xl bg-[#111619] px-4 py-3 font-bold text-[#9AE62E] transition hover:bg-[#1D252B]"

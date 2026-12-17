@@ -4,11 +4,26 @@ import {
   UNAUTHENTICATED_SESSION,
   type SignInCredentials,
 } from '../services/firebase/authService';
+import type { StoreRegion } from '../data/elefitProducts';
 import type { AuthSession, DisplayUnit } from '../types/challenge';
+
+const REGION_STORAGE_KEY = 'elefit_store_region_v1';
+
+function readInitialRegion(): StoreRegion {
+  try {
+    const saved = window.localStorage.getItem(REGION_STORAGE_KEY);
+    if (saved === 'india' || saved === 'international') return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'india';
+}
 
 interface AppSettingsContextValue {
   displayUnit: DisplayUnit;
   setDisplayUnit: (unit: DisplayUnit) => void;
+  storeRegion: StoreRegion;
+  setStoreRegion: (region: StoreRegion) => void;
   session: AuthSession;
   canAccessAdmin: boolean;
   isFirebaseAuthConfigured: boolean;
@@ -21,6 +36,7 @@ const AppSettingsContext = createContext<AppSettingsContextValue | null>(null);
 
 export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [displayUnit, setDisplayUnit] = useState<DisplayUnit>('kg');
+  const [storeRegion, setStoreRegionState] = useState<StoreRegion>(() => readInitialRegion());
   const [session, setSession] = useState<AuthSession>({
     ...UNAUTHENTICATED_SESSION,
     isAuthLoading: authAdapter.isConfigured(),
@@ -33,10 +49,21 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     return unsubscribe;
   }, []);
 
+  const setStoreRegion = (region: StoreRegion) => {
+    setStoreRegionState(region);
+    try {
+      window.localStorage.setItem(REGION_STORAGE_KEY, region);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const value = useMemo<AppSettingsContextValue>(
     () => ({
       displayUnit,
       setDisplayUnit,
+      storeRegion,
+      setStoreRegion,
       session,
       canAccessAdmin: authAdapter.canAccessAdmin(session),
       isFirebaseAuthConfigured: authAdapter.isConfigured(),
@@ -51,7 +78,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         setSession(UNAUTHENTICATED_SESSION);
       },
     }),
-    [displayUnit, session],
+    [displayUnit, storeRegion, session],
   );
 
   return <AppSettingsContext.Provider value={value}>{children}</AppSettingsContext.Provider>;

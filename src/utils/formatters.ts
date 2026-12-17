@@ -91,6 +91,8 @@ export function formatReviewStatus(status: ReviewStatus): string {
       return 'Rejected';
     case 'needsRevision':
       return 'Needs Revision';
+    case 'needsClarification':
+      return 'Needs Clarification';
     default:
       return status.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
   }
@@ -115,4 +117,122 @@ export function normalizeSourceLabel(rawSource: string | null | undefined): stri
     return 'Profile Prefill';
   }
   return rawSource;
+}
+
+function normalizeNameToken(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/**
+ * Returns the trimmed alternative name / alias ONLY when it exists and is genuinely
+ * distinct from the primary name (case- and whitespace-insensitive).
+ * Never duplicates identical values (e.g., Raj / Raj -> null) and never invents aliases.
+ */
+export function extractDistinctAlias(
+  primaryName: string | null | undefined,
+  alias: string | null | undefined,
+): string | null {
+  const cleanAlias = typeof alias === 'string' ? alias.trim() : '';
+  if (!cleanAlias) return null;
+
+  const cleanPrimary = typeof primaryName === 'string' ? primaryName.trim() : '';
+  if (!cleanPrimary) return null;
+
+  const normPrimary = normalizeNameToken(cleanPrimary);
+  const normAlias = normalizeNameToken(cleanAlias);
+  if (normPrimary === normAlias) return null;
+
+  // Guard against double-wrapping if primaryName already includes "(alias)"
+  if (normPrimary.endsWith(`(${normAlias})`)) return null;
+
+  return cleanAlias;
+}
+
+/**
+ * Dynamically formats any participant's name consistently across the portal:
+ * - Two distinct names: "Primary Name (Alternative Name)" (e.g., "Shrini (Ranatunga)")
+ * - Single name or identical primary/alias: "Primary Name" (e.g., "Raj", "Naveen Vanam")
+ * - Optional fallback disambiguator only when two distinct participants share an
+ *   identical primary name with no distinct alias.
+ */
+export function formatParticipantDisplayName(
+  primaryName: string | null | undefined,
+  alias?: string | null | undefined,
+  fallbackDisambiguator?: string | null,
+): string {
+  const cleanPrimary = typeof primaryName === 'string' ? primaryName.trim() : '';
+  const distinctAlias = extractDistinctAlias(cleanPrimary, alias);
+
+  if (cleanPrimary && distinctAlias) {
+    return `${cleanPrimary} (${distinctAlias})`;
+  }
+  if (cleanPrimary && fallbackDisambiguator && fallbackDisambiguator.trim()) {
+    return `${cleanPrimary} (${fallbackDisambiguator.trim()})`;
+  }
+  if (cleanPrimary) return cleanPrimary;
+  if (typeof alias === 'string' && alias.trim()) return alias.trim();
+  return 'EleFit Member';
+}
+
+function readNonEmptyString(val: unknown): string | null {
+  return typeof val === 'string' && val.trim().length > 0 ? val.trim() : null;
+}
+
+/**
+ * Resolves primary name, distinct alias, and formatted "Primary Name (Alternative Name)"
+ * from live Firestore participant / leaderboard / user documents without inventing names.
+ */
+export function resolveFirestoreParticipantName(sources: {
+  participantData?: Record<string, unknown> | null;
+  leaderboardData?: Record<string, unknown> | null;
+  userData?: Record<string, unknown> | null;
+}): {
+  primaryName: string;
+  alias: string | null;
+  displayName: string;
+} {
+  const p = sources.participantData ?? null;
+  const lb = sources.leaderboardData ?? null;
+  const u = sources.userData ?? null;
+
+  const firstName = readNonEmptyString(u?.firstName);
+  const lastName = readNonEmptyString(u?.lastName);
+  const userFullName =
+    firstName && lastName ? `${firstName} ${lastName}` : firstName ?? readNonEmptyString(u?.name);
+
+  const primaryName =
+    readNonEmptyString(p?.name) ??
+    userFullName ??
+    readNonEmptyString(lb?.name) ??
+    readNonEmptyString(p?.displayName) ??
+    readNonEmptyString(lb?.displayName) ??
+    readNonEmptyString(u?.displayName) ??
+    'EleFit Member';
+
+  const aliasCandidates: Array<string | null> = [
+    readNonEmptyString(p?.alias),
+    readNonEmptyString(p?.nickname),
+    readNonEmptyString(lb?.alias),
+    readNonEmptyString(lb?.nickname),
+    readNonEmptyString(u?.alias),
+    readNonEmptyString(u?.nickname),
+    readNonEmptyString(p?.displayName),
+    readNonEmptyString(lb?.displayName),
+    readNonEmptyString(u?.displayName),
+  ];
+
+  let distinctAlias: string | null = null;
+  for (const candidate of aliasCandidates) {
+    const valid = extractDistinctAlias(primaryName, candidate);
+    if (valid) {
+      distinctAlias = valid;
+      break;
+    }
+  }
+
+  return {
+    primaryName,
+    alias: distinctAlias,
+    displayName: formatParticipantDisplayName(primaryName, distinctAlias),
+  };
 }

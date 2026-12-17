@@ -92,10 +92,12 @@ export function mapFirestoreSubmission(raw: DocumentData, index: number): Saniti
   const rawMuscle = toNumberOrNull(
     dataBlock.muscleMass ??
       dataBlock.muscleMassKg ??
+      dataBlock.skeletalMuscleMass ??
       dataBlock.skeletalMuscle ??
       dataBlock.smm ??
       rawBlock.muscleMass ??
       raw.muscleMass ??
+      raw.skeletalMuscleMass ??
       raw.skeletalMuscle,
   );
 
@@ -159,6 +161,7 @@ export function mapFirestoreSubmission(raw: DocumentData, index: number): Saniti
     rawWeight,
     rawMuscleMass: rawMuscle,
     rawBodyFat,
+    excludedFromScoring: Boolean(raw.excludedFromScoring ?? dataBlock.excludedFromScoring),
   };
 }
 

@@ -733,7 +733,12 @@ export class FirestoreChallengeProvider implements ChallengeDataProvider {
 
   async getAnalyticsData(): Promise<AnalyticsData> {
     const live = await this.fetchLiveSubcollections();
-    if (!live.participants || !live.submissions || live.participants.length === 0) {
+    if (
+      !live.participants ||
+      !live.submissions ||
+      live.participants.length === 0 ||
+      live.submissions.length < live.participants.length
+    ) {
       return this.fallback.getAnalyticsData();
     }
 
@@ -788,19 +793,48 @@ export class FirestoreChallengeProvider implements ChallengeDataProvider {
       if (sub.privateScanPhotoCount > 0) withScanPhotoCount += 1;
     }
 
+    const typeRank = (type: string) =>
+      type === 'baseline' ? 0 : type === 'weeklyCheckIn' ? 1 : type === 'finalSubmission' ? 2 : 3;
+
+    let insufficientHistoryCount = 0;
+    let pendingClarificationCount = 0;
+
     const participantTimelines: ParticipantTrendSeries[] = live.participants
       .map((p) => {
+        const isPendingClarification =
+          Boolean(p.data.parked) ||
+          String(p.data.verificationStatus ?? '').toUpperCase() === 'NEEDS_CLARIFICATION';
+        if (isPendingClarification) {
+          pendingClarificationCount += 1;
+          return null;
+        }
+
         const id = idMap.get(p.uid)!;
-        const approvedSubs = (subsByUid.get(p.uid) ?? [])
-          .filter((s) => s.reviewStatus === 'approved')
-          .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        const verifiedSubs = (subsByUid.get(p.uid) ?? [])
+          .filter(
+            (s) =>
+              s.reviewStatus === 'approved' &&
+              !s.excludedFromScoring &&
+              (s.weightKg !== null || s.bodyFatPct !== null || s.muscleMassKg !== null),
+          )
+          .sort(
+            (a, b) =>
+              a.createdAt.localeCompare(b.createdAt) || typeRank(a.type) - typeRank(b.type),
+          );
+
+        if (verifiedSubs.length < 2) {
+          insufficientHistoryCount += 1;
+          return null;
+        }
+
+        const lb = lbByUid.get(p.uid);
         return {
           publicId: id.publicId,
           displayName: id.displayName,
-          submissionCount: approvedSubs.length,
+          submissionCount: verifiedSubs.length,
           hasApprovedFinal: Boolean(p.data.hasApprovedFinal),
-          appRank: toNum(p.data.rank),
-          points: approvedSubs.map((s) => ({
+          appRank: toNum(p.data.rank ?? lb?.rank),
+          points: verifiedSubs.map((s) => ({
             date: s.createdAt,
             dateLabel: formatMonthDay(s.createdAt),
             type: s.type,
@@ -810,12 +844,21 @@ export class FirestoreChallengeProvider implements ChallengeDataProvider {
           })),
         };
       })
-      .filter((t) => t.submissionCount >= 2);
+      .filter((t): t is ParticipantTrendSeries => t !== null)
+      .sort((a, b) => (a.appRank ?? 999) - (b.appRank ?? 999));
 
     return {
       ...baseAnalytics,
       participantTimelines:
         participantTimelines.length > 0 ? participantTimelines : baseAnalytics.participantTimelines,
+      trendCoverage:
+        participantTimelines.length > 0
+          ? {
+              eligibleCount: participantTimelines.length,
+              insufficientHistoryCount,
+              pendingClarificationCount,
+            }
+          : baseAnalytics.trendCoverage,
       submissionByType: Array.from(typeCounts.entries()).map(([type, count]) => ({
         type,
         label: formatSubmissionType(type),

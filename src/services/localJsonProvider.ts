@@ -133,6 +133,7 @@ function sanitizeSubmission(sub: RawSubmission, sequenceIndex: number): Sanitize
     rawWeight: sub.raw?.weight ?? null,
     rawMuscleMass: sub.raw?.muscleMass ?? null,
     rawBodyFat: sub.raw?.bodyFat ?? null,
+    excludedFromScoring: Boolean(sub.excludedFromScoring),
   };
 }
 
@@ -790,20 +791,51 @@ export class LocalJsonChallengeProvider implements ChallengeDataProvider {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
 
-    // Participant timelines (all participants with >= 2 approved submissions, sorted by submission count)
+    // Participant timelines: strictly verified, approved, non-excluded measurements
+    // for non-parked participants with >= 2 verified points (ordered chronologically).
+    const typeRank = (type: string) =>
+      type === 'baseline' ? 0 : type === 'weeklyCheckIn' ? 1 : type === 'finalSubmission' ? 2 : 3;
+
+    let insufficientHistoryCount = 0;
+    let pendingClarificationCount = 0;
+
     const participantTimelines: ParticipantTrendSeries[] = participants
       .map((p) => {
+        const isPendingClarification =
+          Boolean(p.parked) ||
+          String(p.verificationStatus ?? '').toUpperCase() === 'NEEDS_CLARIFICATION';
+        if (isPendingClarification) {
+          pendingClarificationCount += 1;
+          return null;
+        }
+
         const idMap = this.identityByUserId.get(p.userId)!;
-        const approvedSubs = (this.submissionsByUserId.get(p.userId) ?? []).filter(
-          (s) => s.reviewStatus === 'approved',
-        );
+        const verifiedSubs = (this.submissionsByUserId.get(p.userId) ?? [])
+          .filter(
+            (s) =>
+              s.reviewStatus === 'approved' &&
+              !s.excludedFromScoring &&
+              (s.normalized?.weightKg !== null ||
+                s.normalized?.bodyFatPct !== null ||
+                s.normalized?.muscleMassKg !== null),
+          )
+          .sort(
+            (a, b) =>
+              a.createdAt.localeCompare(b.createdAt) || typeRank(a.type) - typeRank(b.type),
+          );
+
+        if (verifiedSubs.length < 2) {
+          insufficientHistoryCount += 1;
+          return null;
+        }
+
         return {
           publicId: idMap.publicId,
           displayName: idMap.displayName,
-          submissionCount: approvedSubs.length,
+          submissionCount: verifiedSubs.length,
           hasApprovedFinal: p.hasApprovedFinal,
           appRank: this.appRankByUserId.get(p.userId) ?? null,
-          points: approvedSubs.map((s) => ({
+          points: verifiedSubs.map((s) => ({
             date: s.createdAt,
             dateLabel: formatMonthDay(s.createdAt),
             type: s.type,
@@ -813,7 +845,7 @@ export class LocalJsonChallengeProvider implements ChallengeDataProvider {
           })),
         };
       })
-      .filter((t) => t.submissionCount >= 2)
+      .filter((t): t is ParticipantTrendSeries => t !== null)
       .sort((a, b) => (a.appRank ?? 999) - (b.appRank ?? 999));
 
     // Distributions
@@ -843,6 +875,11 @@ export class LocalJsonChallengeProvider implements ChallengeDataProvider {
       progressComparison,
       cohortMetricDeltas,
       participantTimelines,
+      trendCoverage: {
+        eligibleCount: participantTimelines.length,
+        insufficientHistoryCount,
+        pendingClarificationCount,
+      },
       submissionByType: Array.from(typeCounts.entries()).map(([type, count]) => ({
         type,
         label: formatSubmissionType(type),

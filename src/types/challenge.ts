@@ -64,6 +64,7 @@ export interface RawSubmission {
   updatedAt: string;
   resubmitCount: number;
   adminReviewNotes: string | null;
+  excludedFromScoring?: boolean;
   raw: {
     weight: number | null;
     unit: 'kg' | 'lb' | string;
@@ -230,6 +231,7 @@ export interface SanitizedSubmission {
   rawWeight: number | null;
   rawMuscleMass: number | null;
   rawBodyFat: number | null;
+  excludedFromScoring?: boolean;
 }
 
 export interface SanitizedCheckinAward {
@@ -405,6 +407,11 @@ export interface AnalyticsData {
     hasApprovedFinal: boolean;
   }[];
   participantTimelines: ParticipantTrendSeries[];
+  trendCoverage?: {
+    eligibleCount: number;
+    insufficientHistoryCount: number;
+    pendingClarificationCount: number;
+  };
   submissionByType: { type: string; label: string; count: number }[];
   submissionBySource: { source: string; count: number }[];
   submissionByUnit: { unit: string; count: number }[];

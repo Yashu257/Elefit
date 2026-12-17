@@ -614,12 +614,15 @@ export function OverviewPage() {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#111619',
-                    border: '1px solid #2A3238',
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
                     borderRadius: '12px',
-                    color: '#F8FAFC',
+                    boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                    color: '#111619',
                     fontSize: '12px',
                   }}
+                  labelStyle={{ color: '#111619', fontWeight: 700, marginBottom: '4px' }}
+                  itemStyle={{ fontWeight: 600 }}
                 />
                 <Bar dataKey="baseline" name="Baseline" stackId="a" fill="#111619" />
                 <Bar dataKey="weekly" name="Weekly Check-In" stackId="a" fill="#65C419" />

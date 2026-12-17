@@ -182,12 +182,15 @@ export function AnalyticsPage() {
               <Tooltip
                 formatter={(val: number) => `${val.toFixed(2)}%`}
                 contentStyle={{
-                  backgroundColor: '#111417',
-                  border: '1px solid #272D35',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
                   borderRadius: '12px',
-                  color: '#F8FAFC',
+                  boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                  color: '#111619',
                   fontSize: '12px',
                 }}
+                labelStyle={{ color: '#111619', fontWeight: 700 }}
+                itemStyle={{ fontWeight: 600 }}
               />
               <Legend wrapperStyle={{ fontSize: '12px' }} />
               <Bar dataKey="bodyFat" name="Body Fat % (50%)" fill="#16A34A" radius={[4, 4, 0, 0]} />
@@ -274,12 +277,15 @@ export function AnalyticsPage() {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#111417',
-                        border: '1px solid #272D35',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
                         borderRadius: '12px',
-                        color: '#F8FAFC',
+                        boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                        color: '#111619',
                         fontSize: '12px',
                       }}
+                      labelStyle={{ color: '#111619', fontWeight: 700 }}
+                      itemStyle={{ fontWeight: 600 }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
                     {activeAthletes.map((a, idx) => (
@@ -317,12 +323,15 @@ export function AnalyticsPage() {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#111417',
-                        border: '1px solid #272D35',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
                         borderRadius: '12px',
-                        color: '#F8FAFC',
+                        boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                        color: '#111619',
                         fontSize: '12px',
                       }}
+                      labelStyle={{ color: '#111619', fontWeight: 700 }}
+                      itemStyle={{ fontWeight: 600 }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
                     {activeAthletes.map((a, idx) => (
@@ -363,12 +372,15 @@ export function AnalyticsPage() {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#111417',
-                        border: '1px solid #272D35',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
                         borderRadius: '12px',
-                        color: '#F8FAFC',
+                        boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                        color: '#111619',
                         fontSize: '12px',
                       }}
+                      labelStyle={{ color: '#111619', fontWeight: 700 }}
+                      itemStyle={{ fontWeight: 600 }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
                     {activeAthletes.map((a, idx) => (
@@ -409,12 +421,15 @@ export function AnalyticsPage() {
                     <ReferenceLine y={0} stroke="#94A3B8" />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#111417',
-                        border: '1px solid #272D35',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
                         borderRadius: '12px',
-                        color: '#F8FAFC',
+                        boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                        color: '#111619',
                         fontSize: '12px',
                       }}
+                      labelStyle={{ color: '#111619', fontWeight: 700 }}
+                      itemStyle={{ fontWeight: 600 }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
                     <Bar
@@ -518,12 +533,14 @@ export function AnalyticsPage() {
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#111417',
-                      border: '1px solid #272D35',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
                       borderRadius: '10px',
-                      color: '#F8FAFC',
+                      boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                      color: '#111619',
                       fontSize: '12px',
                     }}
+                    itemStyle={{ color: '#111619', fontWeight: 700 }}
                   />
                 </PieChart>
               </ResponsiveContainer>

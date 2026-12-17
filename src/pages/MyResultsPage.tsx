@@ -441,12 +441,15 @@ export function MyResultsPage() {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#111619',
-                        border: '1px solid #2A3238',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
                         borderRadius: '12px',
-                        color: '#fff',
+                        boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                        color: '#111619',
                         fontSize: '12px',
                       }}
+                      labelStyle={{ color: '#111619', fontWeight: 700, marginBottom: '4px' }}
+                      itemStyle={{ fontWeight: 600 }}
                     />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
                     <Line

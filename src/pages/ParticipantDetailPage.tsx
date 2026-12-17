@@ -438,12 +438,15 @@ export function ParticipantDetailPage() {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#111417',
-                        border: '1px solid #272D35',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
                         borderRadius: '12px',
-                        color: '#F8FAFC',
+                        boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.14)',
+                        color: '#111619',
                         fontSize: '12px',
                       }}
+                      labelStyle={{ color: '#111619', fontWeight: 700, marginBottom: '4px' }}
+                      itemStyle={{ fontWeight: 600 }}
                     />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
                     <Line

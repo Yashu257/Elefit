@@ -20,6 +20,7 @@ export function ScoringMethodologyPage() {
   );
   const { displayUnit } = useAppSettings();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredWeightIdx, setHoveredWeightIdx] = useState<number | null>(null);
 
   // Interactive 50/30/20 Calculator State
   const [startWeight, setStartWeight] = useState('80');
@@ -388,38 +389,60 @@ export function ScoringMethodologyPage() {
               Visual breakdown of EleFit&apos;s composite transformation score
             </p>
             <div className="mt-3 flex flex-col items-center justify-center sm:flex-row sm:gap-5">
-              <div className="h-48 w-48 shrink-0">
+              <div className="relative h-48 w-48 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={weightChartData}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius={52}
-                      outerRadius={80}
+                      innerRadius={54}
+                      outerRadius={82}
                       paddingAngle={3}
+                      onMouseEnter={(_, idx) => setHoveredWeightIdx(idx)}
+                      onMouseLeave={() => setHoveredWeightIdx(null)}
                     >
                       {weightChartData.map((w) => (
-                        <Cell key={w.name} fill={w.color} />
+                        <Cell key={w.name} fill={w.color} className="cursor-pointer outline-none" />
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(val: number) => `${val}%`}
+                      formatter={(val: number, name: string) => [`${val}% of composite`, name]}
                       contentStyle={{
-                        backgroundColor: '#111619',
-                        border: '1px solid #2A3238',
-                        borderRadius: '10px',
-                        color: '#fff',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '12px',
+                        boxShadow: '0 10px 25px -5px rgba(17, 22, 25, 0.16)',
                         fontSize: '12px',
+                        padding: '8px 12px',
                       }}
+                      itemStyle={{ color: '#111619', fontWeight: 700 }}
+                      labelStyle={{ display: 'none' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="font-display text-xl leading-none font-extrabold text-[#111619] tabular-nums">
+                    {hoveredWeightIdx !== null ? `${weightChartData[hoveredWeightIdx].value}%` : '100%'}
+                  </span>
+                  <span className="mt-1 max-w-[82px] text-[10px] leading-tight font-semibold text-slate-500">
+                    {hoveredWeightIdx !== null
+                      ? weightChartData[hoveredWeightIdx].name
+                      : 'Composite'}
+                  </span>
+                </div>
               </div>
               <div className="space-y-2.5 text-xs">
-                {weightChartData.map((w) => (
-                  <div key={w.name} className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full" style={{ backgroundColor: w.color }} />
+                {weightChartData.map((w, idx) => (
+                  <div
+                    key={w.name}
+                    onMouseEnter={() => setHoveredWeightIdx(idx)}
+                    onMouseLeave={() => setHoveredWeightIdx(null)}
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 transition ${
+                      hoveredWeightIdx === idx ? 'bg-[#EEF9E1]' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: w.color }} />
                     <div>
                       <p className="font-bold text-[#111619]">{w.name}</p>
                       <p className="font-mono text-slate-500">{w.value}% weight</p>

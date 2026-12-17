@@ -351,10 +351,10 @@ export function PortalLayout({ children }: { children: ReactNode }) {
             </div>
 
             <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-white/[0.08] pt-4 text-[11px] text-slate-400 sm:flex-row">
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 sm:justify-start">
                 <EleFitLogo variant="on-dark" size="sm" showWordmark={false} />
                 <span className="font-semibold text-slate-300">EleFit Challenge Portal</span>
-                <span className="text-slate-600">·</span>
+                <span className="hidden text-slate-600 sm:inline">·</span>
                 <span className="font-mono">challenges.theelefit.com</span>
               </div>
               <div className="flex flex-wrap items-center gap-4">

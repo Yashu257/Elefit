@@ -253,9 +253,12 @@ export function FeedbackPage() {
             )}
 
             <div className="flex flex-col justify-between gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
-              <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
-                <Lock className="h-3.5 w-3.5 shrink-0 text-[#4D9E15]" />
-                Feedback is private to EleFit admins (Firestore <code className="font-mono">challengeFeedback</code>).
+              <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4D9E15]" />
+                <span>
+                  Feedback is private to EleFit admins (Firestore{' '}
+                  <code className="font-mono">challengeFeedback</code>).
+                </span>
               </p>
               <button
                 type="submit"

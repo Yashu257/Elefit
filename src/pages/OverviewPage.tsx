@@ -345,62 +345,66 @@ export function OverviewPage() {
         </div>
 
         {/* 4-CARD CHALLENGE QUICK ACTION BAR (Matches Integrated Mockup) */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           <Link
             to="/my-results"
-            className="group flex items-center gap-3 rounded-2xl border border-[#BFE98E] bg-[#EEF9E1]/85 px-4 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm"
+            className="group flex items-center gap-2.5 rounded-2xl border border-[#BFE98E] bg-[#EEF9E1]/85 px-3 py-3 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm sm:gap-3 sm:px-4 sm:py-3.5"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#3F8E16] shadow-2xs">
-              <BarChart3 className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#3F8E16] shadow-2xs sm:h-10 sm:w-10">
+              <BarChart3 className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-extrabold text-[#111619]">
+              <p className="font-display text-[13px] font-extrabold text-[#111619] sm:text-sm">
                 My Results
               </p>
-              <p className="truncate text-[11px] font-medium text-[#357A12]">View your progress</p>
+              <p className="text-[10.5px] font-medium text-[#357A12] sm:text-[11px]">
+                View progress
+              </p>
             </div>
           </Link>
 
           <Link
             to="/leaderboard"
-            className="group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm"
+            className="group flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm sm:gap-3 sm:px-4 sm:py-3.5"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16]">
-              <Trophy className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16] sm:h-10 sm:w-10">
+              <Trophy className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-extrabold text-[#111619]">
+              <p className="font-display text-[13px] font-extrabold text-[#111619] sm:text-sm">
                 Leaderboard
               </p>
-              <p className="truncate text-[11px] text-slate-500">See rankings</p>
+              <p className="text-[10.5px] text-slate-500 sm:text-[11px]">See rankings</p>
             </div>
           </Link>
 
           <Link
             to="/scoring"
-            className="group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm"
+            className="group flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm sm:gap-3 sm:px-4 sm:py-3.5"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16]">
-              <Calculator className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16] sm:h-10 sm:w-10">
+              <Calculator className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-extrabold text-[#111619]">Scoring</p>
-              <p className="truncate text-[11px] text-slate-500">How it works</p>
+              <p className="font-display text-[13px] font-extrabold text-[#111619] sm:text-sm">
+                Scoring
+              </p>
+              <p className="text-[10.5px] text-slate-500 sm:text-[11px]">How it works</p>
             </div>
           </Link>
 
           <Link
             to="/feedback"
-            className="group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm"
+            className="group flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 shadow-2xs transition hover:border-[#8BE024] hover:shadow-sm sm:gap-3 sm:px-4 sm:py-3.5"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16]">
-              <MessageSquareHeart className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF9E1] text-[#3F8E16] sm:h-10 sm:w-10">
+              <MessageSquareHeart className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-extrabold text-[#111619]">
+              <p className="font-display text-[13px] font-extrabold text-[#111619] sm:text-sm">
                 Feedback
               </p>
-              <p className="truncate text-[11px] text-slate-500">Share your experience</p>
+              <p className="text-[10.5px] text-slate-500 sm:text-[11px]">Share feedback</p>
             </div>
           </Link>
         </div>
@@ -528,8 +532,8 @@ export function OverviewPage() {
                       <p className="truncate font-display text-sm font-bold text-[#111619]">
                         {leader.displayName}
                       </p>
-                      <p className="text-[11px] text-slate-500">
-                        {leader.approvedSubmissionCount} approved check-ins
+                      <p className="whitespace-nowrap text-[11px] text-slate-500">
+                        {leader.approvedSubmissionCount} check-ins
                       </p>
                     </div>
                   </div>

@@ -149,7 +149,7 @@ export function LeaderboardPage() {
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8">
         {/* Top 3 Winners Podium */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {topThree.map((entry, idx) => {
             const isFirst = idx === 0;
             return (
@@ -188,8 +188,8 @@ export function LeaderboardPage() {
                   {isFirst && <Crown className="h-5 w-5 text-[#FCD34D]" />}
                 </div>
 
-                <div className="relative mt-5 flex items-baseline justify-between">
-                  <div>
+                <div className="relative mt-5 flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="whitespace-nowrap">
                     <span
                       className={`font-display text-3xl font-extrabold tabular-nums ${
                         isFirst ? 'text-[#9AE62E]' : 'text-[#2E7D1B]'
@@ -206,7 +206,7 @@ export function LeaderboardPage() {
                     </span>
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                       isFirst ? 'bg-white/10 text-slate-200' : 'bg-[#EEF9E1] text-[#357A12]'
                     }`}
                   >
@@ -333,26 +333,26 @@ export function LeaderboardPage() {
           />
         ) : (
           <>
-            {/* Mobile Friendly Stacked Cards */}
-            <div className="space-y-2.5 md:hidden">
+            {/* Mobile & Tablet Friendly Stacked Cards */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
               {rows.map((row) => (
                 <div
                   key={`mobile-${mode}-${row.publicId}`}
                   className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <MedalBadge rank={row.rank} />
-                      <div>
-                        <p className="font-display text-sm font-bold text-[#111619]">
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-sm font-bold text-[#111619]">
                           {row.displayName}
                         </p>
-                        <p className="text-[11px] text-slate-500">
-                          {row.approvedSubmissionCount} approved submissions
+                        <p className="whitespace-nowrap text-[11px] text-slate-500">
+                          {row.approvedSubmissionCount} approved check-ins
                         </p>
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="shrink-0 text-right">
                       <p
                         className={`font-display text-lg font-extrabold tabular-nums ${
                           row.score < 0
@@ -385,9 +385,9 @@ export function LeaderboardPage() {
             </div>
 
             {/* Desktop Clean Published Table */}
-            <div className="hidden overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs md:block">
+            <div className="hidden overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs lg:block">
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left">
+                <table className="w-full min-w-[860px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-slate-200/80 bg-[#F8FAF6] text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       <th className="py-3.5 pr-3 pl-6">Rank</th>

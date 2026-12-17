@@ -558,44 +558,44 @@ export function ScoringMethodologyPage() {
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-[#F8FAF6] p-5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <p className="font-display text-sm font-extrabold text-[#111619]">
                     App Accumulated — {activeExample.displayName}
                   </p>
-                  <span className="rounded-full bg-[#3F8E16] px-3 py-1 font-mono text-xs font-bold text-white">
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[#3F8E16] px-3 py-1 font-mono text-xs font-bold text-white">
                     {formatNumber(activeExample.appPointsWithBonus, 2)} pts
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-slate-600">
                   {activeExample.checkinAwards.length} check-in award(s) replayed chronologically:
                 </p>
-                <div className="mt-3 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white">
-                  <table className="w-full border-collapse text-left font-mono text-[11px]">
+                <div className="mt-3 max-h-48 overflow-x-auto overflow-y-auto rounded-xl border border-slate-200 bg-white">
+                  <table className="w-full min-w-[340px] border-collapse text-left font-mono text-[11px]">
                     <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase text-slate-500">
                       <tr className="border-b border-slate-200">
-                        <th className="py-2 pl-3">Date</th>
-                        <th className="px-2 py-2 text-right">BF%</th>
-                        <th className="px-2 py-2 text-right">Wt%</th>
-                        <th className="px-2 py-2 text-right">MM%</th>
-                        <th className="py-2 pr-3 text-right">Pts</th>
+                        <th className="py-2 pl-3 whitespace-nowrap">Date</th>
+                        <th className="px-2.5 py-2 text-right whitespace-nowrap">BF%</th>
+                        <th className="px-2.5 py-2 text-right whitespace-nowrap">Wt%</th>
+                        <th className="px-2.5 py-2 text-right whitespace-nowrap">MM%</th>
+                        <th className="py-2 pr-3 pl-2.5 text-right whitespace-nowrap">Pts</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {activeExample.checkinAwards.map((aw) => (
                         <tr key={aw.sequence}>
-                          <td className="py-1.5 pl-3 font-sans text-slate-700">
+                          <td className="py-1.5 pl-3 font-sans whitespace-nowrap text-slate-700">
                             {formatShortDate(aw.date)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[#2E7D1B]">
+                          <td className="px-2.5 py-1.5 text-right text-[#2E7D1B]">
                             {aw.bodyFatImpPct.toFixed(2)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-slate-700">
+                          <td className="px-2.5 py-1.5 text-right text-slate-700">
                             {aw.weightImpPct.toFixed(2)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-slate-700">
+                          <td className="px-2.5 py-1.5 text-right text-slate-700">
                             {aw.muscleImpPct.toFixed(2)}
                           </td>
-                          <td className="py-1.5 pr-3 text-right font-bold text-[#111619]">
+                          <td className="py-1.5 pr-3 pl-2.5 text-right font-bold text-[#111619]">
                             +{aw.pointsEarned.toFixed(2)}
                           </td>
                         </tr>

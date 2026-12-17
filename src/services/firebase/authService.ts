@@ -76,20 +76,25 @@ async function resolveAuthenticatedSession(user: User): Promise<AuthSession> {
     isAdmin = false;
   }
 
-  if (!isAdmin) {
-    const db = getFirebaseDb();
-    if (db) {
-      try {
-        const userSnap = await getDoc(doc(db, FIRESTORE_COLLECTIONS.users, user.uid));
-        if (userSnap.exists()) {
-          const data = userSnap.data();
-          if (data?.isAdmin === true || data?.role === 'admin') {
-            isAdmin = true;
-          }
+  let resolvedName: string | null = user.displayName || null;
+
+  const db = getFirebaseDb();
+  if (db) {
+    try {
+      const userSnap = await getDoc(doc(db, FIRESTORE_COLLECTIONS.users, user.uid));
+      if (userSnap.exists()) {
+        const data = userSnap.data();
+        if (data?.isAdmin === true || data?.role === 'admin' || data?.userType === 'admin') {
+          isAdmin = true;
         }
-      } catch {
-        // Non-admin or restricted role doc — default safely to participant role
+        const profileName =
+          data?.firstName || data?.name || data?.displayName || null;
+        if (typeof profileName === 'string' && profileName.trim()) {
+          resolvedName = profileName.trim();
+        }
       }
+    } catch {
+      // Non-admin or restricted role doc — default safely to participant role
     }
   }
 
@@ -99,7 +104,7 @@ async function resolveAuthenticatedSession(user: User): Promise<AuthSession> {
     isAuthLoading: false,
     provider: 'firebase-auth',
     authUid: user.uid,
-    displayName: user.displayName || (isAdmin ? 'Administrator' : 'EleFit Member'),
+    displayName: resolvedName || (isAdmin ? 'Administrator' : 'EleFit Member'),
     hasVerifiedAdminClaim: isAdmin,
   };
 }

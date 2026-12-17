@@ -1,10 +1,8 @@
 /**
- * Future Firebase Integration Configuration Contract.
+ * EleFit Firebase Web SDK Configuration.
  *
- * Version 1 runs exclusively on the local JSON snapshot (no credentials required,
- * zero network calls to production Firebase). When ready to connect Cloud Firestore
- * and Firebase Auth, supply VITE_FIREBASE_* environment variables and switch
- * DATA_PROVIDER_MODE='firestore' in src/services/index.ts.
+ * Requires VITE_FIREBASE_API_KEY and VITE_FIREBASE_PROJECT_ID (set in .env.local
+ * locally or in Render's Environment panel). Never commits real secrets to Git.
  */
 
 export interface FirebaseEnvConfig {
@@ -12,8 +10,8 @@ export interface FirebaseEnvConfig {
   authDomain: string;
   projectId: string;
   storageBucket: string;
-  messagingSenderId: string;
-  appId: string;
+  messagingSenderId?: string;
+  appId?: string;
   challengeId: string;
 }
 
@@ -28,22 +26,21 @@ export const FIRESTORE_COLLECTIONS = {
 
 export function getFirebaseEnvConfig(): FirebaseEnvConfig | null {
   const env = import.meta.env;
-  const apiKey = env.VITE_FIREBASE_API_KEY;
-  const projectId = env.VITE_FIREBASE_PROJECT_ID;
-  const appId = env.VITE_FIREBASE_APP_ID;
+  const apiKey = env.VITE_FIREBASE_API_KEY?.trim();
+  const projectId = env.VITE_FIREBASE_PROJECT_ID?.trim();
 
-  if (!apiKey || !projectId || !appId) {
+  if (!apiKey || !projectId) {
     return null;
   }
 
   return {
     apiKey,
-    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN ?? '',
+    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN?.trim() || `${projectId}.firebaseapp.com`,
     projectId,
-    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET ?? '',
-    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '',
-    appId,
-    challengeId: env.VITE_ELEFIT_CHALLENGE_ID ?? '',
+    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET?.trim() || `${projectId}.firebasestorage.app`,
+    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim() || undefined,
+    appId: env.VITE_FIREBASE_APP_ID?.trim() || undefined,
+    challengeId: env.VITE_ELEFIT_CHALLENGE_ID?.trim() || 'ELBIyxIT0X3bGJC8Pzu9',
   };
 }
 

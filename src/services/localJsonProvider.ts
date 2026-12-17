@@ -33,6 +33,8 @@ import type {
   PublishedLeaderboardPayload,
 } from '../types/portal';
 import type { ChallengeDataProvider } from './dataProvider';
+import { isFirebaseConfigured } from './firebase/firebaseConfig';
+import { readAuthenticatedParticipantFromFirestore } from './firebase/firestoreUserReader';
 
 const rawData = rawExportData as unknown as RawThunderExport;
 
@@ -590,6 +592,10 @@ export class LocalJsonChallengeProvider implements ChallengeDataProvider {
 
   async getParticipantByAuthUid(authUid: string): Promise<ParticipantDetail | null> {
     if (!authUid) return null;
+    if (isFirebaseConfigured()) {
+      const liveRecord = await readAuthenticatedParticipantFromFirestore(authUid);
+      if (liveRecord) return liveRecord;
+    }
     return this.buildParticipantDetailByUserId(authUid);
   }
 

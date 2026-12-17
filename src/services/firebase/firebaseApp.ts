@@ -7,25 +7,23 @@ let cachedApp: FirebaseApp | null = null;
 
 /**
  * Lazily initializes the Firebase Web App only when real VITE_FIREBASE_*
- * credentials are present. Never invents credentials or connects silently.
+ * credentials are present. Never invents credentials or writes to production DB.
  */
 export function getFirebaseApp(): FirebaseApp | null {
   if (cachedApp) return cachedApp;
   const config = getFirebaseEnvConfig();
   if (!config) return null;
 
-  cachedApp =
-    getApps().length > 0
-      ? getApp()
-      : initializeApp({
-          apiKey: config.apiKey,
-          authDomain: config.authDomain,
-          projectId: config.projectId,
-          storageBucket: config.storageBucket,
-          messagingSenderId: config.messagingSenderId,
-          appId: config.appId,
-        });
+  const options: Record<string, string> = {
+    apiKey: config.apiKey,
+    authDomain: config.authDomain,
+    projectId: config.projectId,
+    storageBucket: config.storageBucket,
+  };
+  if (config.messagingSenderId) options.messagingSenderId = config.messagingSenderId;
+  if (config.appId) options.appId = config.appId;
 
+  cachedApp = getApps().length > 0 ? getApp() : initializeApp(options);
   return cachedApp;
 }
 

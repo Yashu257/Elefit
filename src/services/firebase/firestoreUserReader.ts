@@ -45,42 +45,111 @@ function toNumberOrNull(v: unknown): number | null {
   return null;
 }
 
+function asObject(v: unknown): Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : {};
+}
+
 function normalizeMassToKg(val: number | null, unit: string): number | null {
   if (val === null) return null;
-  const normalized = unit.trim().toLowerCase() === 'lb' ? val * LB_TO_KG : val;
+  const u = unit.trim().toLowerCase();
+  const normalized = u === 'lb' || u === 'lbs' ? val * LB_TO_KG : val;
   return Math.round(normalized * 100) / 100;
 }
 
+/**
+ * Maps a Firestore `challengeSubmissions` document into a sanitized domain record.
+ * Supports EleFit's production Firestore nested `data` block (`doc.data.weight`,
+ * `doc.data.bodyFat`, `doc.data.muscleMass`, `doc.data.unit`, `doc.data.photos`, etc.)
+ * as well as `raw` / `normalized` / top-level fallback fields.
+ */
 function mapFirestoreSubmission(raw: DocumentData, index: number): SanitizedSubmission {
-  const unit = String(raw.unit ?? raw.weightUnit ?? 'kg');
-  const rawWeight = toNumberOrNull(raw.weight);
-  const rawMuscle = toNumberOrNull(raw.muscleMass ?? raw.skeletalMuscle);
-  const rawBodyFat = toNumberOrNull(raw.bodyFat ?? raw.bodyFatPct);
-  const photos = Array.isArray(raw.photos) ? raw.photos : [];
-  const notes = typeof raw.notes === 'string' ? raw.notes.trim() : '';
+  const dataBlock = asObject(raw.data);
+  const rawBlock = asObject(raw.raw);
+  const normBlock = asObject(raw.normalized);
+
+  const unit = String(
+    dataBlock.unit ??
+      dataBlock.weightUnit ??
+      rawBlock.unit ??
+      raw.unit ??
+      raw.weightUnit ??
+      'kg',
+  );
+
+  const rawWeight = toNumberOrNull(
+    dataBlock.weight ??
+      dataBlock.weightKg ??
+      rawBlock.weight ??
+      raw.weight ??
+      raw.weightKg,
+  );
+
+  const rawMuscle = toNumberOrNull(
+    dataBlock.muscleMass ??
+      dataBlock.muscleMassKg ??
+      dataBlock.skeletalMuscle ??
+      dataBlock.smm ??
+      rawBlock.muscleMass ??
+      raw.muscleMass ??
+      raw.skeletalMuscle,
+  );
+
+  const rawBodyFat = toNumberOrNull(
+    dataBlock.bodyFat ??
+      dataBlock.bodyFatPct ??
+      dataBlock.bodyFatPercent ??
+      dataBlock.bodyFatPercentage ??
+      rawBlock.bodyFat ??
+      normBlock.bodyFatPct ??
+      raw.bodyFat ??
+      raw.bodyFatPct,
+  );
+
+  const photosSource =
+    (Array.isArray(dataBlock.photos) ? dataBlock.photos : null) ??
+    (Array.isArray(rawBlock.photos) ? rawBlock.photos : null) ??
+    (Array.isArray(raw.photos) ? raw.photos : []);
+
+  const notesRaw = dataBlock.notes ?? rawBlock.notes ?? raw.notes;
+  const notes = typeof notesRaw === 'string' ? notesRaw.trim() : '';
+
   const adminNotes =
     typeof raw.adminReviewNotes === 'string' && raw.adminReviewNotes.trim()
       ? raw.adminReviewNotes.trim()
       : null;
 
-  const weightKg = toNumberOrNull(raw.weightKg) ?? normalizeMassToKg(rawWeight, unit);
-  const muscleMassKg = toNumberOrNull(raw.muscleMassKg) ?? normalizeMassToKg(rawMuscle, unit);
+  const sourceRaw = dataBlock.source ?? rawBlock.source ?? raw.source;
+  const sourceStr = typeof sourceRaw === 'string' ? sourceRaw : 'Unspecified';
+
+  const weightKg =
+    toNumberOrNull(normBlock.weightKg) ??
+    toNumberOrNull(dataBlock.weightKg) ??
+    toNumberOrNull(raw.weightKg) ??
+    normalizeMassToKg(rawWeight, unit);
+
+  const muscleMassKg =
+    toNumberOrNull(normBlock.muscleMassKg) ??
+    toNumberOrNull(dataBlock.muscleMassKg) ??
+    toNumberOrNull(raw.muscleMassKg) ??
+    normalizeMassToKg(rawMuscle, unit);
 
   return {
     submissionKey: `FS-SUB-${String(index + 1).padStart(2, '0')}`,
-    type: String(raw.type ?? 'weeklyCheckIn'),
+    type: String(raw.type ?? dataBlock.type ?? 'weeklyCheckIn'),
     reviewStatus: String(raw.reviewStatus ?? raw.status ?? 'pending'),
-    createdAt: toIsoString(raw.createdAt),
-    updatedAt: toIsoString(raw.updatedAt ?? raw.createdAt),
+    createdAt: toIsoString(raw.createdAt ?? dataBlock.createdAt),
+    updatedAt: toIsoString(raw.updatedAt ?? raw.createdAt ?? dataBlock.createdAt),
     resubmitCount: toNumberOrNull(raw.resubmitCount) ?? 0,
     hasAdminNotes: Boolean(adminNotes),
     adminReviewNotes: adminNotes,
     reportedUnit: unit,
-    normalizedSource: normalizeSourceLabel(typeof raw.source === 'string' ? raw.source : null),
-    rawSource: typeof raw.source === 'string' ? raw.source : 'Unspecified',
+    normalizedSource: normalizeSourceLabel(sourceStr),
+    rawSource: sourceStr,
     hasParticipantNotes: notes.length > 0,
     // Strip Firebase Storage scan URLs — retain count only
-    privateScanPhotoCount: photos.length,
+    privateScanPhotoCount: photosSource.length,
     weightKg,
     muscleMassKg,
     bodyFatPct: rawBodyFat,
@@ -146,6 +215,81 @@ function computeDelta(
 }
 
 /**
+ * Read-only local replay of approved check-ins for displaying a signed-in participant's
+ * own App Accumulated breakdown (matches EleFit's high-water-mark 50/30/20 × 10 formula).
+ */
+function replayApprovedCheckins(
+  baseline: SanitizedSubmission | null,
+  approvedSubs: SanitizedSubmission[],
+): { awards: SanitizedCheckinAward[]; totalPoints: number; displayPercents: MetricPercents | null } {
+  if (!baseline || baseline.weightKg === null || baseline.bodyFatPct === null || baseline.muscleMassKg === null) {
+    return { awards: [], totalPoints: 0, displayPercents: null };
+  }
+
+  const postBaseline = approvedSubs.filter((s) => s.submissionKey !== baseline.submissionKey);
+  if (postBaseline.length === 0) {
+    return { awards: [], totalPoints: 0, displayPercents: null };
+  }
+
+  let bestBf = baseline.bodyFatPct;
+  let bestWt = baseline.weightKg;
+  let bestMm = baseline.muscleMassKg;
+  let totalPoints = 0;
+
+  const awards: SanitizedCheckinAward[] = [];
+
+  postBaseline.forEach((sub, idx) => {
+    let bfImp = 0;
+    let wtImp = 0;
+    let mmImp = 0;
+
+    if (sub.bodyFatPct !== null && bestBf > 0 && sub.bodyFatPct < bestBf) {
+      bfImp = ((bestBf - sub.bodyFatPct) / bestBf) * 100;
+      bestBf = sub.bodyFatPct;
+    }
+    if (sub.weightKg !== null && bestWt > 0 && sub.weightKg < bestWt) {
+      wtImp = ((bestWt - sub.weightKg) / bestWt) * 100;
+      bestWt = sub.weightKg;
+    }
+    if (sub.muscleMassKg !== null && bestMm > 0 && sub.muscleMassKg > bestMm) {
+      mmImp = ((sub.muscleMassKg - bestMm) / bestMm) * 100;
+      bestMm = sub.muscleMassKg;
+    }
+
+    const weeklyComposite = 0.5 * bfImp + 0.3 * wtImp + 0.2 * mmImp;
+    const pts = Math.round(Math.max(0, weeklyComposite) * 10 * 100) / 100;
+    totalPoints = Math.round((totalPoints + pts) * 100) / 100;
+
+    awards.push({
+      sequence: idx + 1,
+      type: sub.type,
+      date: sub.createdAt,
+      bodyFatImpPct: Math.round(bfImp * 100) / 100,
+      weightImpPct: Math.round(wtImp * 100) / 100,
+      muscleImpPct: Math.round(mmImp * 100) / 100,
+      pointsEarned: pts,
+    });
+  });
+
+  const displayPercents: MetricPercents = {
+    bodyFat:
+      baseline.bodyFatPct > 0
+        ? Math.round(Math.max(0, ((baseline.bodyFatPct - bestBf) / baseline.bodyFatPct) * 100) * 100) / 100
+        : 0,
+    weight:
+      baseline.weightKg > 0
+        ? Math.round(Math.max(0, ((baseline.weightKg - bestWt) / baseline.weightKg) * 100) * 100) / 100
+        : 0,
+    muscle:
+      baseline.muscleMassKg > 0
+        ? Math.round(Math.max(0, ((bestMm - baseline.muscleMassKg) / baseline.muscleMassKg) * 100) * 100) / 100
+        : 0,
+  };
+
+  return { awards, totalPoints, displayPercents };
+}
+
+/**
  * Strictly READ-ONLY Firestore lookup for the currently authenticated user's own
  * challenge record. Never reads other users' documents and never writes to Firestore.
  */
@@ -158,8 +302,7 @@ export async function readAuthenticatedParticipantFromFirestore(
 
   const challengeId = cfg.challengeId;
 
-  // 1. Read participant's own challenge enrollment doc & profile doc
-  const [participantSnap, userSnap, submissionsSnap] = await Promise.all([
+  const [participantSnap, userSnap, leaderboardSnap, submissionsSnap] = await Promise.all([
     getDoc(
       doc(
         db,
@@ -170,6 +313,9 @@ export async function readAuthenticatedParticipantFromFirestore(
       ),
     ).catch(() => null),
     getDoc(doc(db, FIRESTORE_COLLECTIONS.users, authUid)).catch(() => null),
+    getDoc(
+      doc(db, FIRESTORE_COLLECTIONS.challenges, challengeId, 'leaderboard', authUid),
+    ).catch(() => null),
     getDocs(
       query(
         collection(db, FIRESTORE_COLLECTIONS.submissions),
@@ -181,6 +327,7 @@ export async function readAuthenticatedParticipantFromFirestore(
 
   const pData = participantSnap?.exists() ? participantSnap.data() : null;
   const uData = userSnap?.exists() ? userSnap.data() : null;
+  const lbData = leaderboardSnap?.exists() ? leaderboardSnap.data() : null;
   const rawSubmissions: DocumentData[] = submissionsSnap
     ? submissionsSnap.docs.map((d) => d.data())
     : [];
@@ -223,11 +370,20 @@ export async function readAuthenticatedParticipantFromFirestore(
   const disqualified = typeof pData?.disqualified === 'boolean' ? pData.disqualified : false;
   const bonusPoints = toNumberOrNull(pData?.bonusPoints) ?? 0;
 
-  // Read stored score fields if present on participant document (never writes/overwrites)
-  const storedAppPoints = toNumberOrNull(pData?.appPoints ?? pData?.points ?? pData?.score) ?? 0;
+  const replay = replayApprovedCheckins(baselineSubmission, approvedSubs);
+
+  const storedAppPoints =
+    toNumberOrNull(
+      pData?.appPoints ??
+        pData?.points ??
+        pData?.score ??
+        lbData?.motivationalScore ??
+        lbData?.officialScore,
+    ) ?? replay.totalPoints;
+
   const storedAppWithBonus =
     toNumberOrNull(pData?.appPointsWithBonus ?? pData?.totalPoints) ??
-    storedAppPoints + bonusPoints;
+    Math.round((storedAppPoints + bonusPoints) * 100) / 100;
 
   let infographicScore: number | null = toNumberOrNull(pData?.infographicScore);
   let infographicPercents: MetricPercents | null = null;
@@ -266,17 +422,19 @@ export async function readAuthenticatedParticipantFromFirestore(
     }
   }
 
+  const fullNameFromUser =
+    uData?.firstName && uData?.lastName
+      ? `${String(uData.firstName).trim()} ${String(uData.lastName).trim()}`
+      : uData?.firstName ?? uData?.name ?? uData?.displayName;
+
   const displayName =
     String(
       pData?.name ??
         pData?.displayName ??
-        uData?.firstName ??
-        uData?.name ??
-        uData?.displayName ??
+        lbData?.displayName ??
+        fullNameFromUser ??
         'EleFit Member',
     ).trim() || 'EleFit Member';
-
-  const checkinAwards: SanitizedCheckinAward[] = [];
 
   return {
     publicId: 'MY-RECORD',
@@ -296,12 +454,12 @@ export async function readAuthenticatedParticipantFromFirestore(
     totalSubmissionCount: sanitizedSubs.length,
     nonApprovedSubmissionCount: nonApprovedSubs.length,
     weeklyCheckInCount: weeklyCheckIns.filter((s) => s.reviewStatus === 'approved').length,
-    appRank: toNumberOrNull(pData?.rank ?? pData?.appRank),
+    appRank: toNumberOrNull(pData?.rank ?? pData?.appRank ?? lbData?.rank),
     appPoints: storedAppPoints,
     appPointsWithBonus: storedAppWithBonus,
     infographicRank: toNumberOrNull(pData?.infographicRank),
     infographicScore,
-    displayPercents: null,
+    displayPercents: replay.displayPercents,
     infographicPercents,
     lastSubmissionAt:
       sanitizedSubs.length > 0 ? sanitizedSubs[sanitizedSubs.length - 1].createdAt : null,
@@ -311,7 +469,7 @@ export async function readAuthenticatedParticipantFromFirestore(
     latestComparisonSubmission,
     weeklyCheckIns,
     allSubmissions: sanitizedSubs,
-    checkinAwards,
+    checkinAwards: replay.awards,
     measurementDelta: computeDelta(baselineSubmission, latestComparisonSubmission),
   };
 }

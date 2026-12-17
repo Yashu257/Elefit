@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppSettingsProvider } from './context/AppSettingsContext';
 import { PortalLayout } from './components/layout/PortalLayout';
 import { OverviewPage } from './pages/OverviewPage';
@@ -12,10 +13,19 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { ParticipantDetailPage } from './pages/ParticipantDetailPage';
 import { LoginPage } from './pages/LoginPage';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pathname]);
+  return null;
+}
+
 export function App() {
   return (
     <AppSettingsProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
           {/* Dedicated full-screen authentication page for all roles */}
           <Route path="/login" element={<LoginPage />} />

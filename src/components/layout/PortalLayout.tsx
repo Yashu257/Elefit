@@ -62,7 +62,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `relative px-3.5 py-5 text-sm font-semibold transition ${
+                  `relative whitespace-nowrap px-2.5 py-5 text-[13px] font-semibold transition xl:px-3.5 xl:text-sm ${
                     isActive ? 'text-[#9AE62E]' : 'text-slate-300 hover:text-white'
                   }`
                 }
@@ -71,7 +71,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                   <>
                     <span>{item.label}</span>
                     {isActive && (
-                      <span className="absolute right-3 bottom-0 left-3 h-[3px] rounded-full bg-[#9AE62E]" />
+                      <span className="absolute right-2.5 bottom-0 left-2.5 h-[3px] rounded-full bg-[#9AE62E]" />
                     )}
                   </>
                 )}
@@ -82,7 +82,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               <NavLink
                 to="/admin"
                 className={({ isActive }) =>
-                  `ml-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  `ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     isActive
                       ? 'bg-[#9AE62E]/20 text-[#9AE62E] ring-1 ring-[#9AE62E]/40'
                       : 'bg-white/[0.07] text-slate-200 hover:bg-white/[0.12]'
@@ -165,9 +165,9 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               href={ELEFIT_STORE_INFO.aiCoachUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="elefit-neon-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition"
+              className="elefit-neon-btn inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-extrabold transition xl:px-4"
             >
-              <Smartphone className="h-3.5 w-3.5" />
+              <Smartphone className="h-3.5 w-3.5 shrink-0" />
               Get the App
             </a>
           </div>

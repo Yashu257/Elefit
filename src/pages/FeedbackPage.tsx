@@ -982,21 +982,11 @@ export function FeedbackPage() {
             )}
 
             {/* Submit Bar */}
-            <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white px-6 py-5 shadow-xs sm:flex-row sm:items-center">
-              <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
-                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4D9E15]" />
-                <span>
-                  Stored securely via EleFit Challenge API (temporary PostgreSQL storage, version{' '}
-                  <code className="font-mono">{FEEDBACK_SURVEY_VERSION}</code>). Restricted to
-                  authorized EleFit administrators — never shared with other participants, and never
-                  includes scan images or body measurements.
-                </span>
-              </p>
-
+            <div className="flex justify-end rounded-3xl border border-slate-200/80 bg-white px-6 py-5 shadow-xs">
               <button
                 type="submit"
                 disabled={submitting}
-                className="elefit-neon-btn inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-7 py-3 text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60"
+                className="elefit-neon-btn inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full px-7 py-3 text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
                 <Send className="h-4 w-4" />
                 {submitting ? 'Saving Feedback...' : 'Submit Feedback'}

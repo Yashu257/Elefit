@@ -68,6 +68,10 @@ export function FeedbackPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!session.isAuthenticated) {
+      setErrorMsg('Please sign in to submit feedback.');
+      return;
+    }
     if (!writtenFeedback.trim() && !suggestions.trim()) {
       setErrorMsg('Please share a brief note or suggestion before submitting.');
       return;
@@ -84,11 +88,16 @@ export function FeedbackPage() {
         wouldRecommend,
         suggestions: suggestions.trim(),
         writtenFeedback: writtenFeedback.trim(),
-        submittedByPublicId: session.isAuthenticated ? 'Authenticated Member' : null,
+        submittedByPublicId: session.displayName,
       });
       setSubmittedId(saved.id);
-    } catch {
-      setErrorMsg('Unable to save feedback right now. Please try again.');
+    } catch (err) {
+      console.error('[FeedbackPage] submit failed', err);
+      setErrorMsg(
+        err instanceof Error && err.message.startsWith('Please')
+          ? err.message
+          : 'Unable to save feedback right now. Please try again.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -246,6 +255,16 @@ export function FeedbackPage() {
               />
             </div>
 
+            {!session.isAuthenticated && !session.isAuthLoading && (
+              <p className="rounded-xl bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800">
+                Please{' '}
+                <Link to="/login" className="underline">
+                  sign in
+                </Link>{' '}
+                with your EleFit account to submit feedback.
+              </p>
+            )}
+
             {errorMsg && (
               <p className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
                 {errorMsg}
@@ -262,7 +281,7 @@ export function FeedbackPage() {
               </p>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !session.isAuthenticated}
                 className="elefit-neon-btn inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-extrabold transition disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />

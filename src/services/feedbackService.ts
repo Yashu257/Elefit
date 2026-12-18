@@ -1,96 +1,143 @@
+import {
+  addDoc,
+  collection,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
 import type {
   FeedbackAnalyticsSummary,
   FeedbackRecord,
   FeedbackSubmissionInput,
 } from '../types/portal';
-
-const STORAGE_KEY = 'elefit_challenge_feedback_v1';
-
-function resolveApiBaseUrl(): string | null {
-  const raw = import.meta.env.VITE_API_BASE_URL?.trim();
-  if (!raw) return null;
-  const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-  return withProto.replace(/\/+$/, '');
-}
+import { FIRESTORE_COLLECTIONS } from './firebase/firebaseConfig';
+import { getFirebaseAuth, getFirebaseDb } from './firebase/firebaseApp';
 
 /**
- * Feedback Service supporting the Render Node.js API (`POST /api/feedback`)
- * with automatic local fallback when running standalone locally without a backend URL.
+ * Feedback Service — every submission is persisted to Cloud Firestore
+ * (`challengeFeedback`), so responses survive redeploys and are reviewable by
+ * admins from any device. Firestore Security Rules allow signed-in users to
+ * create their own feedback doc and only admins to read it.
  */
+
+function emptySummary(loadError: string | null = null): FeedbackAnalyticsSummary {
+  return {
+    totalResponses: 0,
+    avgOverallRating: null,
+    avgAppRating: null,
+    recommendRatePct: null,
+    favoriteAspectCounts: [],
+    recentFeedback: [],
+    loadError,
+  };
+}
+
+function toIso(value: unknown): string {
+  if (value instanceof Timestamp) return value.toDate().toISOString();
+  if (typeof value === 'string') return value;
+  // serverTimestamp() still pending locally — treat as "now"
+  return new Date().toISOString();
+}
+
 class FeedbackService {
-  private readAll(): FeedbackRecord[] {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as FeedbackRecord[]) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private writeAll(records: FeedbackRecord[]): void {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    } catch {
-      // Ignore storage quota errors in private browsing
-    }
-  }
-
   async submitFeedback(input: FeedbackSubmissionInput): Promise<FeedbackRecord> {
-    const apiBase = resolveApiBaseUrl();
+    const db = getFirebaseDb();
+    const user = getFirebaseAuth()?.currentUser ?? null;
 
-    if (apiBase) {
-      const response = await fetch(`${apiBase}/api/feedback`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      });
-
-      if (!response.ok) {
-        const errBody = await response.json().catch(() => ({}));
-        throw new Error(
-          typeof errBody.error === 'string'
-            ? errBody.error
-            : 'Unable to submit feedback to server.',
-        );
-      }
-
-      const saved = (await response.json()) as FeedbackRecord;
-      const local = this.readAll();
-      local.unshift(saved);
-      this.writeAll(local);
-      return saved;
+    if (!db) {
+      throw new Error('Feedback storage is not configured. Please try again later.');
+    }
+    if (!user) {
+      throw new Error('Please sign in to submit feedback.');
     }
 
-    const record: FeedbackRecord = {
-      ...input,
-      id: `fb-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      submittedAt: new Date().toISOString(),
-      storageTarget: 'local-preview',
+    const overallRating = Math.round(Number(input.overallRating));
+    const appExperienceRating = Math.round(Number(input.appExperienceRating));
+    if (
+      !(overallRating >= 1 && overallRating <= 5) ||
+      !(appExperienceRating >= 1 && appExperienceRating <= 5)
+    ) {
+      throw new Error('Ratings must be between 1 and 5.');
+    }
+
+    const suggestions = input.suggestions.trim().slice(0, 1000);
+    const writtenFeedback = input.writtenFeedback.trim().slice(0, 2000);
+    if (!suggestions && !writtenFeedback) {
+      throw new Error('Please include feedback or suggestions.');
+    }
+
+    const data = {
+      challengeSlug: input.challengeSlug.slice(0, 64),
+      overallRating,
+      appExperienceRating,
+      favoriteAspect: input.favoriteAspect.trim().slice(0, 120),
+      wouldRecommend: Boolean(input.wouldRecommend),
+      suggestions,
+      writtenFeedback,
+      userId: user.uid,
+      userEmail: user.email ?? null,
+      displayName: input.submittedByPublicId ?? user.displayName ?? null,
+      source: 'challenge-portal',
+      createdAt: serverTimestamp(),
     };
-    const all = this.readAll();
-    all.unshift(record);
-    this.writeAll(all);
-    return record;
+
+    const ref = await addDoc(collection(db, FIRESTORE_COLLECTIONS.feedback), data);
+
+    return {
+      ...input,
+      overallRating,
+      appExperienceRating,
+      suggestions,
+      writtenFeedback,
+      id: ref.id,
+      submittedAt: new Date().toISOString(),
+      storageTarget: 'firestore',
+      userId: user.uid,
+      userEmail: user.email ?? null,
+    };
   }
 
+  /** Admin-only: reads every feedback doc from Firestore (newest first). */
   async getFeedbackAnalytics(challengeSlug?: string): Promise<FeedbackAnalyticsSummary> {
-    const all = this.readAll().filter(
-      (r) => !challengeSlug || r.challengeSlug === challengeSlug,
-    );
-    const total = all.length;
+    const db = getFirebaseDb();
+    if (!db) return emptySummary('Firebase is not configured — feedback cannot be loaded.');
 
-    if (total === 0) {
-      return {
-        totalResponses: 0,
-        avgOverallRating: null,
-        avgAppRating: null,
-        recommendRatePct: null,
-        favoriteAspectCounts: [],
-        recentFeedback: [],
-      };
+    let all: FeedbackRecord[];
+    try {
+      const snap = await getDocs(
+        query(collection(db, FIRESTORE_COLLECTIONS.feedback), orderBy('createdAt', 'desc')),
+      );
+      all = snap.docs.map((d) => {
+        const v = d.data();
+        return {
+          id: d.id,
+          challengeSlug: String(v.challengeSlug ?? ''),
+          overallRating: Number(v.overallRating ?? 0),
+          appExperienceRating: Number(v.appExperienceRating ?? 0),
+          favoriteAspect: String(v.favoriteAspect ?? ''),
+          wouldRecommend: Boolean(v.wouldRecommend),
+          suggestions: String(v.suggestions ?? ''),
+          writtenFeedback: String(v.writtenFeedback ?? ''),
+          submittedByPublicId:
+            (v.displayName as string | null) || (v.userEmail as string | null) || null,
+          submittedAt: toIso(v.createdAt),
+          storageTarget: 'firestore' as const,
+          userId: (v.userId as string | undefined) ?? null,
+          userEmail: (v.userEmail as string | null | undefined) ?? null,
+        };
+      });
+    } catch (err) {
+      console.error('[feedbackService] Failed to load feedback from Firestore', err);
+      return emptySummary(
+        err instanceof Error ? `Unable to load feedback: ${err.message}` : 'Unable to load feedback.',
+      );
     }
+
+    if (challengeSlug) all = all.filter((r) => r.challengeSlug === challengeSlug);
+    const total = all.length;
+    if (total === 0) return emptySummary();
 
     const overallSum = all.reduce((s, r) => s + r.overallRating, 0);
     const appSum = all.reduce((s, r) => s + r.appExperienceRating, 0);
@@ -112,6 +159,7 @@ class FeedbackService {
         .sort((a, b) => b[1] - a[1])
         .map(([aspect, count]) => ({ aspect, count })),
       recentFeedback: all,
+      loadError: null,
     };
   }
 }

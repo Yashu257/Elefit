@@ -536,7 +536,9 @@ export function AdminDashboardPage() {
                 </Link>
               }
             >
-              {feedbackAnalytics.recentFeedback.length === 0 ? (
+              {feedbackAnalytics.loadError ? (
+                <ErrorState message={feedbackAnalytics.loadError} />
+              ) : feedbackAnalytics.recentFeedback.length === 0 ? (
                 <EmptyState
                   title="No participant feedback collected yet"
                   description="Once participants submit responses on the Feedback page, ratings, top themes, and written suggestions will appear here automatically."

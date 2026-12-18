@@ -12,7 +12,7 @@ Production React + TypeScript + Vite web portal and companion Node.js API servic
   - `/my-results` — Private owner-only Participant Results
   - `/feedback` — Challenge & App Feedback submission
   - `/admin` — Admin-only Governance Console (Verification, Cohort Analytics, Feedback Analytics, Published Results)
-- **Backend API (`server/`)**: Lightweight Node.js API serving public published endpoints (`/api/health`, `/api/challenge/overview`, `/api/challenge/published-leaderboard`, `/api/challenge/scoring`, `POST /api/feedback`, and admin-protected `GET /api/admin/feedback`).
+- **Backend API (`server/`)**: Lightweight Node.js API serving public published endpoints (`/api/health`, `/api/challenge/overview`, `/api/challenge/published-leaderboard`, `/api/challenge/scoring`). Feedback is written directly to Firestore `challengeFeedback` (signed-in users create, admins read).
 - **Security**: All personal emails, raw Firebase UIDs, and private Firebase Storage scan URLs are stripped from the repository dataset. Reference Firestore Security Rules are included in `firestore.rules`.
 
 ## Local Development

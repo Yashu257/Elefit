@@ -5,11 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { checkDatabaseHealth, getPool, initDatabaseSchema } from './db/pool.mjs';
 import {
   AuthError,
+  resolveSubmitterProfilesForAdmin,
   verifyAdminRequest,
   verifyAuthenticatedRequest,
 } from './auth/verifyFirebaseToken.mjs';
 import { validateFeedbackPayload, ValidationError } from './feedback/validation.mjs';
 import {
+  attachSubmitterProfiles,
   ConfigError,
   ConflictError,
   insertFeedbackRecord,
@@ -264,12 +266,14 @@ export function createAppServer() {
           return;
         }
 
-        await verifyAdminRequest(req);
-        const records = await listFeedbackRecords(pool, {
+        const verifiedAdmin = await verifyAdminRequest(req);
+        const rawRecords = await listFeedbackRecords(pool, {
           challengeId: url.searchParams.get('challengeId') || undefined,
           startDate: url.searchParams.get('startDate') || undefined,
           endDate: url.searchParams.get('endDate') || undefined,
         });
+        const profileMap = await resolveSubmitterProfilesForAdmin(verifiedAdmin, rawRecords);
+        const records = attachSubmitterProfiles(rawRecords, profileMap);
         sendJson(res, 200, { records });
         return;
       }
@@ -281,18 +285,20 @@ export function createAppServer() {
           return;
         }
 
-        await verifyAdminRequest(req);
+        const verifiedAdmin = await verifyAdminRequest(req);
         const format = (url.searchParams.get('format') || 'csv').toLowerCase();
         if (format !== 'csv' && format !== 'json') {
           sendJson(res, 400, { error: 'Export format must be "csv" or "json".' });
           return;
         }
 
-        const records = await listFeedbackRecords(pool, {
+        const rawRecords = await listFeedbackRecords(pool, {
           challengeId: url.searchParams.get('challengeId') || undefined,
           startDate: url.searchParams.get('startDate') || undefined,
           endDate: url.searchParams.get('endDate') || undefined,
         });
+        const profileMap = await resolveSubmitterProfilesForAdmin(verifiedAdmin, rawRecords);
+        const records = attachSubmitterProfiles(rawRecords, profileMap);
 
         const dateStamp = new Date().toISOString().slice(0, 10);
         if (format === 'json') {

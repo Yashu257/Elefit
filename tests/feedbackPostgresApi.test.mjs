@@ -116,9 +116,23 @@ try {
   const superAdminUser = await createUserAndGetToken('superadmin-role@elefit-dev.local', {
     role: 'superAdmin',
   });
-  const p1 = await createUserAndGetToken('p1@elefit-dev.local', { role: 'participant' });
-  const p2 = await createUserAndGetToken('p2@elefit-dev.local', { role: 'participant' });
-  const p3 = await createUserAndGetToken('p3@elefit-dev.local', { role: 'participant' });
+  const p1 = await createUserAndGetToken('p1@elefit-dev.local', {
+    role: 'participant',
+    firstName: 'Aarav',
+    lastName: 'Sharma',
+    email: 'aarav.qa@elefit-dev.local',
+  });
+  const p2 = await createUserAndGetToken('p2@elefit-dev.local', {
+    role: 'participant',
+    name: 'Hidden Anonymous Identity',
+    email: 'hidden.anon@elefit-dev.local',
+  });
+  const p3 = await createUserAndGetToken('p3@elefit-dev.local', {
+    role: 'participant',
+    name: 'Meera Nair',
+    email: 'meera.qa@elefit-dev.local',
+  });
+  // p4 intentionally has NO name or email to test "Profile unavailable" fallback
   const p4 = await createUserAndGetToken('p4@elefit-dev.local', { role: 'participant' });
   console.log('PASS: Created 2 admin accounts (isAdmin flag + superAdmin role) and 4 participants');
 
@@ -412,11 +426,25 @@ try {
   assert.equal(adminRead1.status, 200);
   assert.equal(adminRead1.json.records.length, 4);
 
+  const rec1 = adminRead1.json.records.find((r) => r.userId === p1.uid);
+  const rec2 = adminRead1.json.records.find((r) => r.isAnonymous === true);
+  const rec3 = adminRead1.json.records.find((r) => r.userId === p3.uid);
+  const rec4 = adminRead1.json.records.find((r) => r.userId === p4.uid);
+
+  assert.equal(rec1.submitterName, 'Aarav Sharma');
+  assert.equal(rec1.submitterEmail, 'aarav.qa@elefit-dev.local');
+  assert.equal(rec3.submitterName, 'Meera Nair');
+  assert.equal(rec3.submitterEmail, 'meera.qa@elefit-dev.local');
+  assert.equal(rec2.submitterName, null, 'Anonymous submission must never resolve name');
+  assert.equal(rec2.submitterEmail, null, 'Anonymous submission must never resolve email');
+  assert.equal(rec4.submitterName, null, 'Missing profile must return null (UI shows Profile unavailable)');
+  assert.equal(rec4.submitterEmail, null);
+
   // Admin via users/{uid}.role == 'superAdmin'
   const adminRead2 = await apiFetch('/api/admin/feedback', { token: superAdminUser.token });
   assert.equal(adminRead2.status, 200);
   assert.equal(adminRead2.json.records.length, 4);
-  console.log('PASS: Both isAdmin=true and role=superAdmin read all 4 feedback records (200 OK)');
+  console.log('PASS: Both isAdmin=true and role=superAdmin read all 4 feedback records with accurate Submitted By profiles (200 OK)');
 
   // Date & challenge filtering
   const emptyFilter = await apiFetch('/api/admin/feedback?startDate=2027-01-01', {
@@ -440,13 +468,21 @@ try {
   assert.ok(csvRes.headers.get('content-type')?.includes('text/csv'));
   assert.ok(!csvRes.text.includes(p1.uid), 'CSV must not leak identified UIDs');
   assert.ok(!csvRes.text.includes(p2.uid), 'CSV must not leak anonymous UIDs');
+  assert.ok(!csvRes.text.includes(p4.uid), 'CSV must not leak missing-profile UIDs');
+  assert.ok(!csvRes.text.includes('Hidden Anonymous Identity'), 'CSV must not leak anonymous name');
+  assert.ok(!csvRes.text.includes('hidden.anon@elefit-dev.local'), 'CSV must not leak anonymous email');
   assert.ok(!csvRes.text.includes('FORGED_ATTACKER_UID'));
+  assert.ok(csvRes.text.includes('Aarav Sharma'));
+  assert.ok(csvRes.text.includes('aarav.qa@elefit-dev.local'));
+  assert.ok(csvRes.text.includes('Meera Nair'));
+  assert.ok(csvRes.text.includes('meera.qa@elefit-dev.local'));
+  assert.ok(csvRes.text.includes('Profile unavailable'));
   assert.ok(csvRes.text.includes('Anonymous'));
   assert.ok(csvRes.text.includes('Did not use app'));
   assert.ok(csvRes.text.includes('No (Anonymous)'));
   assert.ok(csvRes.text.includes('Yes (Contact consent only)'));
   assert.ok(csvRes.text.includes(`"'=HYPERLINK`), 'CSV must neutralize formula injection');
-  console.log('PASS: Admin CSV export verified (formula-safe, zero UIDs/anonymous PII)');
+  console.log('PASS: Admin CSV export verified (Submitted By Name/Email, Profile unavailable, Anonymous safe)');
 
   // JSON export checks (Firestore-migration ready)
   const jsonRes = await apiFetch('/api/admin/feedback/export?format=json', {
@@ -457,9 +493,17 @@ try {
   assert.equal(jsonRes.json.recordCount, 4);
   const exportedAnon = jsonRes.json.records.find((r) => r.document.isAnonymous === true);
   assert.equal(exportedAnon.document.userId, null);
+  assert.equal(exportedAnon.submitterProfile, null);
   assert.equal(exportedAnon.document.testimonialConsent, false);
+  const exportedP1 = jsonRes.json.records.find((r) => r.document.userId === p1.uid);
+  assert.deepEqual(exportedP1.submitterProfile, {
+    name: 'Aarav Sharma',
+    email: 'aarav.qa@elefit-dev.local',
+  });
   assert.ok(exportedAnon.firestoreDocId.startsWith('anon_'));
   assert.ok(!jsonRes.text.includes(p2.uid), 'JSON export must not leak anonymous UID');
+  assert.ok(!jsonRes.text.includes('Hidden Anonymous Identity'), 'JSON export must not leak anonymous name');
+  assert.ok(!jsonRes.text.includes('hidden.anon@elefit-dev.local'), 'JSON export must not leak anonymous email');
   assert.ok(!jsonRes.text.includes('dedupe_key'), 'JSON export must not leak receipt hashes');
   console.log('PASS: Admin JSON export verified (Firestore-migration ready, zero anonymous PII)');
 

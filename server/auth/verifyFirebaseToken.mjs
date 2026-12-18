@@ -246,6 +246,98 @@ async function checkFirestoreUserIsAdmin(verified) {
   return isAdminFlag || hasAdminRole;
 }
 
+function readFirestoreString(fields, key) {
+  const val = fields?.[key]?.stringValue;
+  return typeof val === 'string' && val.trim() ? val.trim() : null;
+}
+
+async function fetchFirestoreDocFields(baseUrl, projectId, docPath, bearerToken) {
+  const url = `${baseUrl}/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${docPath}`;
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${bearerToken}` },
+    });
+    if (!res.ok) return null;
+    const body = await res.json().catch(() => null);
+    return body?.fields && typeof body.fields === 'object' ? body.fields : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Admin-only, read-only lookup of participant full name and email from existing
+ * Firebase `users/{uid}` (with `challenges/{challengeId}/participants/{uid}` fallback).
+ * Strictly skips anonymous records and never falls back to raw Firebase UIDs.
+ */
+export async function resolveSubmitterProfilesForAdmin(verifiedAdmin, items) {
+  const projectId = getProjectId() || 'demo-elefit-dev';
+  const firestoreEmulatorHost = process.env.FIRESTORE_EMULATOR_HOST?.trim();
+  const baseUrl = firestoreEmulatorHost
+    ? `${/^https?:\/\//i.test(firestoreEmulatorHost) ? firestoreEmulatorHost : `http://${firestoreEmulatorHost}`}/v1`
+    : 'https://firestore.googleapis.com/v1';
+
+  const uniqueKeys = new Map();
+  for (const item of items) {
+    if (!item || item.isAnonymous || !item.userId) continue;
+    const key = `${item.userId}::${item.challengeId || ''}`;
+    if (!uniqueKeys.has(key)) {
+      uniqueKeys.set(key, { uid: item.userId, challengeId: item.challengeId || '' });
+    }
+  }
+
+  const profileByKey = new Map();
+  await Promise.all(
+    Array.from(uniqueKeys.entries()).map(async ([key, { uid, challengeId }]) => {
+      const userFields = await fetchFirestoreDocFields(
+        baseUrl,
+        projectId,
+        `users/${encodeURIComponent(uid)}`,
+        verifiedAdmin.idToken,
+      );
+
+      const firstName = readFirestoreString(userFields, 'firstName');
+      const lastName = readFirestoreString(userFields, 'lastName');
+      let fullName =
+        firstName && lastName
+          ? `${firstName} ${lastName}`
+          : firstName ||
+            readFirestoreString(userFields, 'name') ||
+            readFirestoreString(userFields, 'displayName');
+      let email =
+        readFirestoreString(userFields, 'email') || readFirestoreString(userFields, 'userEmail');
+
+      // Fallback to challenge participant record if users/{uid} is missing name or email
+      if ((!fullName || !email) && challengeId) {
+        const partFields = await fetchFirestoreDocFields(
+          baseUrl,
+          projectId,
+          `challenges/${encodeURIComponent(challengeId)}/participants/${encodeURIComponent(uid)}`,
+          verifiedAdmin.idToken,
+        );
+        if (!fullName) {
+          fullName =
+            readFirestoreString(partFields, 'name') ||
+            readFirestoreString(partFields, 'displayName');
+        }
+        if (!email) {
+          email =
+            readFirestoreString(partFields, 'email') ||
+            readFirestoreString(partFields, 'userEmail');
+        }
+      }
+
+      profileByKey.set(key, {
+        submitterName: fullName || null,
+        submitterEmail: email || null,
+      });
+    }),
+  );
+
+  return profileByKey;
+}
+
 export async function verifyAdminRequest(req) {
   const verified = await verifyAuthenticatedRequest(req);
 

@@ -547,7 +547,8 @@ export function AdminFeedbackDashboard({
               <table className="w-full min-w-[960px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200/80 bg-[#F8FAF6] text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-3.5 pr-3 pl-6">Submission Date</th>
+                    <th className="py-3.5 pr-3 pl-6">Submitted By</th>
+                    <th className="px-3 py-3.5">Submission Date</th>
                     <th className="px-3 py-3.5 text-center">Challenge</th>
                     <th className="px-3 py-3.5 text-center">App</th>
                     <th className="px-3 py-3.5">Completion Status</th>
@@ -559,7 +560,31 @@ export function AdminFeedbackDashboard({
                 <tbody className="divide-y divide-slate-100 align-top">
                   {analytics.records.map((rec) => (
                     <tr key={rec.id} className="hover:bg-[#FAFDF7]">
-                      <td className="py-3.5 pr-3 pl-6 whitespace-nowrap">
+                      <td className="py-3.5 pr-3 pl-6">
+                        {rec.isAnonymous ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                            <EyeOff className="h-3 w-3" />
+                            Anonymous
+                          </span>
+                        ) : rec.submitterName || rec.submitterEmail ? (
+                          <div className="min-w-[160px]">
+                            <p className="font-bold text-[#111619]">
+                              {rec.submitterName ?? 'Profile unavailable'}
+                            </p>
+                            {rec.submitterEmail && (
+                              <p className="mt-0.5 text-[11px] text-slate-500">
+                                {rec.submitterEmail}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+                            Profile unavailable
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-3 py-3.5 whitespace-nowrap">
                         <p className="font-semibold text-[#111619]">
                           {formatShortDate(rec.createdAt)}
                         </p>

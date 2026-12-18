@@ -47,6 +47,8 @@ function mapRowToApiRecord(row) {
     isAnonymous,
     // Strictly null for anonymous submissions — never linked to any participant
     userId: isAnonymous ? null : row.user_id,
+    submitterName: null,
+    submitterEmail: null,
     challengeRating: Number(row.challenge_rating),
     completionStatus: row.completion_status,
     completionBarriers: Array.isArray(row.completion_barriers) ? row.completion_barriers : [],
@@ -210,9 +212,29 @@ function escapeCsvCell(value) {
   return safe;
 }
 
+export function attachSubmitterProfiles(records, profileByKey) {
+  return records.map((r) => {
+    if (r.isAnonymous || !r.userId) {
+      return {
+        ...r,
+        userId: null,
+        submitterName: null,
+        submitterEmail: null,
+      };
+    }
+    const profile = profileByKey.get(`${r.userId}::${r.challengeId || ''}`);
+    return {
+      ...r,
+      submitterName: profile?.submitterName ?? null,
+      submitterEmail: profile?.submitterEmail ?? null,
+    };
+  });
+}
+
 /**
  * Admin-only CSV export matching the frontend `buildFeedbackCsv` format.
- * Strictly guarantees zero anonymous identities, emails, UIDs, or private measurements.
+ * Includes participant name and email for identified submissions only;
+ * anonymous rows remain strictly Anonymous with zero UID/name/email leakage.
  */
 export function serializeFeedbackCsv(records) {
   const headers = [
@@ -220,6 +242,8 @@ export function serializeFeedbackCsv(records) {
     'Challenge ID',
     'Survey Version',
     'Privacy Mode',
+    'Submitted By Name',
+    'Submitted By Email',
     'Challenge Rating (1-5)',
     'Completion Status',
     'Completion Barriers',
@@ -248,11 +272,18 @@ export function serializeFeedbackCsv(records) {
         ? 'Yes (Contact consent only)'
         : 'No';
 
+    const submittedByName = r.isAnonymous
+      ? 'Anonymous'
+      : r.submitterName || 'Profile unavailable';
+    const submittedByEmail = r.isAnonymous ? '' : r.submitterEmail || '';
+
     return [
       r.createdAt,
       r.challengeId,
       r.surveyVersion,
       r.isAnonymous ? 'Anonymous' : 'Identified',
+      submittedByName,
+      submittedByEmail,
       r.challengeRating !== null ? String(r.challengeRating) : '',
       r.completionStatus ?? '',
       r.completionBarriers.join('; '),
@@ -277,7 +308,7 @@ export function serializeFeedbackCsv(records) {
 /**
  * Admin-only JSON export structured for future idempotent import into Firestore `challengeFeedback`.
  * Preserves exact `firestoreDocId`, UTC `createdAt`, `challengeId`, `surveyVersion`, and all 21 fields.
- * Strictly sets `userId: null` for anonymous records and never exposes receipt hashes.
+ * Strictly sets `userId: null` and `submitterProfile: null` for anonymous records.
  */
 export function serializeFeedbackMigrationJson(records) {
   return JSON.stringify(
@@ -288,6 +319,12 @@ export function serializeFeedbackMigrationJson(records) {
       recordCount: records.length,
       records: records.map((r) => ({
         firestoreDocId: r.firestoreDocId,
+        submitterProfile: r.isAnonymous
+          ? null
+          : {
+              name: r.submitterName ?? null,
+              email: r.submitterEmail ?? null,
+            },
         document: {
           challengeId: r.challengeId,
           challengeSlug: r.challengeSlug,

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAppSettings } from '../context/AppSettingsContext';
+import { isFirebaseEmulatorEnabled } from '../services/firebase/firebaseConfig';
 
 export function LoginPage() {
   const { session, signIn, sendPasswordReset } = useAppSettings();
@@ -341,7 +342,11 @@ export function LoginPage() {
           {/* Security Footer inside Card */}
           <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-slate-100 pt-5 text-[11px] text-slate-400">
             <ShieldCheck className="h-3.5 w-3.5 text-[#4D9E15]" />
-            <span>Secured by Firebase Authentication · Role-verified access</span>
+            <span>
+              {isFirebaseEmulatorEnabled()
+                ? 'Local Firebase Auth Emulator (demo-elefit-dev · production isolated)'
+                : 'Secured by Firebase Authentication · Role-verified access'}
+            </span>
           </div>
         </div>
       </div>

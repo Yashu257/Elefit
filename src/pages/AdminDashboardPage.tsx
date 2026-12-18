@@ -15,7 +15,6 @@ import {
   Search,
   Shield,
   ShieldCheck,
-  Star,
   XCircle,
 } from 'lucide-react';
 import { challengeDataService, feedbackService } from '../services';
@@ -29,6 +28,7 @@ import {
   EligibilityBadge,
   ReviewStatusBadge,
 } from '../components/ui/Badges';
+import { AdminFeedbackDashboard } from '../components/admin/AdminFeedbackDashboard';
 import { AnalyticsPage } from './AnalyticsPage';
 import { formatChallengeStatus, formatShortDate, formatSubmissionType } from '../utils/formatters';
 
@@ -45,13 +45,15 @@ export function AdminDashboardPage() {
     async () => {
       const [adminOverview, feedbackAnalytics, publishedMeta, registry] = await Promise.all([
         challengeDataService.getAdminOverview(),
-        feedbackService.getFeedbackAnalytics('thunder-fall-2026'),
+        canAccessAdmin
+          ? feedbackService.getFeedbackAnalytics(undefined, { isAdmin: true })
+          : Promise.resolve(null),
         challengeDataService.getPublishedLeaderboardMeta(),
         challengeDataService.getChallengeRegistry(),
       ]);
       return { adminOverview, feedbackAnalytics, publishedMeta, registry };
     },
-    [activeTab, session.isAuthenticated, session.role],
+    [activeTab, session.isAuthenticated, session.role, canAccessAdmin],
   );
 
   const filteredMatrix = useMemo(() => {
@@ -150,7 +152,7 @@ export function AdminDashboardPage() {
   const tabs: Array<{ id: AdminTab; label: string; icon: typeof ShieldCheck }> = [
     { id: 'verification', label: 'Verification & Prizes', icon: ShieldCheck },
     { id: 'analytics', label: 'Cohort Analytics', icon: BarChart3 },
-    { id: 'feedback', label: `Feedback Analytics (${feedbackAnalytics.totalResponses})`, icon: MessageSquareHeart },
+    { id: 'feedback', label: `Feedback Analytics (${feedbackAnalytics?.totalResponses ?? 0})`, icon: MessageSquareHeart },
     { id: 'publishing', label: 'Published Results & Hub', icon: Globe },
   ];
 
@@ -480,116 +482,12 @@ export function AdminDashboardPage() {
 
         {/* TAB 3: FEEDBACK ANALYTICS */}
         {activeTab === 'feedback' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard
-                label="Feedback Responses"
-                value={feedbackAnalytics.totalResponses}
-                sublabel="Stored securely via Feedback Service"
-                icon={MessageSquareHeart}
-                accent="charcoal"
-              />
-              <StatCard
-                label="Avg Challenge Rating"
-                value={
-                  feedbackAnalytics.avgOverallRating !== null
-                    ? `${feedbackAnalytics.avgOverallRating} / 5`
-                    : '—'
-                }
-                sublabel="Participant overall experience"
-                icon={Star}
-                accent="emerald"
-              />
-              <StatCard
-                label="Avg App Rating"
-                value={
-                  feedbackAnalytics.avgAppRating !== null
-                    ? `${feedbackAnalytics.avgAppRating} / 5`
-                    : '—'
-                }
-                sublabel="EleFit mobile app experience"
-                icon={Star}
-                accent="emerald"
-              />
-              <StatCard
-                label="Would Join Again"
-                value={
-                  feedbackAnalytics.recommendRatePct !== null
-                    ? `${feedbackAnalytics.recommendRatePct}%`
-                    : '—'
-                }
-                sublabel="Future challenge retention intent"
-                icon={Award}
-                accent="slate"
-              />
-            </div>
-
-            <SectionCard
-              title="Participant Feedback Submissions"
-              subtitle="Restricted to administrators · Submit a test response on /feedback to see live analytics update"
-              action={
-                <Link
-                  to="/feedback"
-                  className="rounded-full bg-[#111619] px-3.5 py-1.5 text-xs font-bold text-[#9AE62E]"
-                >
-                  Open Feedback Form →
-                </Link>
-              }
-            >
-              {feedbackAnalytics.loadError ? (
-                <ErrorState message={feedbackAnalytics.loadError} />
-              ) : feedbackAnalytics.recentFeedback.length === 0 ? (
-                <EmptyState
-                  title="No participant feedback collected yet"
-                  description="Once participants submit responses on the Feedback page, ratings, top themes, and written suggestions will appear here automatically."
-                  action={
-                    <Link
-                      to="/feedback"
-                      className="elefit-neon-btn inline-flex rounded-full px-5 py-2 text-xs font-extrabold"
-                    >
-                      Test Feedback Form
-                    </Link>
-                  }
-                />
-              ) : (
-                <div className="space-y-3">
-                  {feedbackAnalytics.recentFeedback.map((fb) => (
-                    <div
-                      key={fb.id}
-                      className="rounded-2xl border border-slate-200/80 bg-[#F8FAF6] p-4 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-full bg-[#EEF9E1] px-2.5 py-0.5 font-bold text-[#2E7D1B]">
-                            Challenge: {fb.overallRating}/5
-                          </span>
-                          <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 font-bold text-slate-700">
-                            App: {fb.appExperienceRating}/5
-                          </span>
-                          <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-slate-600 ring-1 ring-slate-200">
-                            {fb.favoriteAspect}
-                          </span>
-                        </div>
-                        <span className="font-mono text-[11px] text-slate-400">
-                          {fb.submittedByPublicId ?? 'Anonymous'} · {formatShortDate(fb.submittedAt)}
-                        </span>
-                      </div>
-                      {fb.writtenFeedback && (
-                        <p className="mt-2.5 text-sm leading-relaxed text-[#111619]">
-                          “{fb.writtenFeedback}”
-                        </p>
-                      )}
-                      {fb.suggestions && (
-                        <p className="mt-1.5 text-xs text-slate-600">
-                          <strong>Suggestion:</strong> {fb.suggestions}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </SectionCard>
-          </div>
+          <AdminFeedbackDashboard
+            allRecords={feedbackAnalytics?.records ?? []}
+            canExportCsv={canAccessAdmin}
+            challengeOptions={registry.map((ch) => ({ id: ch.challengeId, label: ch.name }))}
+            loadError={feedbackAnalytics?.loadError ?? null}
+          />
         )}
 
         {/* TAB 4: PUBLISHED RESULTS & MULTI-CHALLENGE HUB */}

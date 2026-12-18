@@ -47,34 +47,41 @@ export interface PublishedLeaderboardPayload {
   infographicSingleCount: number;
 }
 
+import type {
+  CompletionStatusOption,
+  FeedbackDashboardAnalytics,
+  FeedbackFilterOptions,
+  NextChallengeInterestOption,
+  NormalizedFeedbackRecord,
+  WouldRecommendOption,
+} from '../data/feedbackSurveyConfig';
+
 export interface FeedbackSubmissionInput {
+  challengeId: string;
   challengeSlug: string;
-  overallRating: number;
-  appExperienceRating: number;
-  favoriteAspect: string;
-  wouldRecommend: boolean;
-  suggestions: string;
+  surveyVersion: 'fall2026_v2';
+  isAnonymous: boolean;
+  /** Populated ONLY for non-anonymous authenticated submissions; strictly null when anonymous */
+  userId: string | null;
+  challengeRating: number;
+  completionStatus: CompletionStatusOption;
+  completionBarriers: string[];
+  challengeHighlights: string[];
+  /** Number 1..5 when app was used; null when didNotUseApp is true (never 0) */
+  appRating: number | null;
+  didNotUseApp: boolean;
+  appUsageStatus: 'used' | 'did_not_use';
+  improvementAreas: string[];
+  wouldRecommend: WouldRecommendOption;
+  nextChallengeInterest: NextChallengeInterestOption;
+  preferredChallengeTypes: string[];
+  preferredSupport: string[];
+  personalAchievement: string;
   writtenFeedback: string;
-  /** Optional privacy-safe participant display label (never email or Firebase UID) */
-  submittedByPublicId: string | null;
+  /** Contact consent ONLY (never publication permission); always false when anonymous */
+  testimonialConsent: boolean;
 }
 
-export interface FeedbackRecord extends FeedbackSubmissionInput {
-  id: string;
-  submittedAt: string;
-  storageTarget: 'local-preview' | 'render-api' | 'firestore';
-  /** Firebase Auth UID of the submitter (admin-only visibility) */
-  userId?: string | null;
-  userEmail?: string | null;
-}
-
-export interface FeedbackAnalyticsSummary {
-  totalResponses: number;
-  avgOverallRating: number | null;
-  avgAppRating: number | null;
-  recommendRatePct: number | null;
-  favoriteAspectCounts: { aspect: string; count: number }[];
-  recentFeedback: FeedbackRecord[];
-  /** Set when feedback could not be read from Firestore (e.g. rules not deployed) */
-  loadError: string | null;
-}
+export type FeedbackRecord = NormalizedFeedbackRecord;
+export type FeedbackAnalyticsSummary = FeedbackDashboardAnalytics;
+export type { FeedbackFilterOptions };

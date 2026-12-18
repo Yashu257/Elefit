@@ -10,7 +10,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import type { AuthSession } from '../../types/challenge';
-import { FIRESTORE_COLLECTIONS } from './firebaseConfig';
+import { FIRESTORE_COLLECTIONS, isFirebaseEmulatorEnabled } from './firebaseConfig';
 import { getFirebaseAuth, getFirebaseDb } from './firebaseApp';
 
 export interface SignInCredentials {
@@ -39,6 +39,9 @@ function mapFirebaseAuthError(err: unknown): string {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
+      if (isFirebaseEmulatorEnabled()) {
+        return 'Invalid emulator credentials. Local Auth Emulator mode is active — production EleFit accounts are isolated and do not exist in the local emulator.';
+      }
       return 'Invalid email address or password. Please verify your credentials and try again.';
     case 'auth/invalid-email':
       return 'Please enter a valid email address associated with your EleFit account.';

@@ -1,8 +1,9 @@
 rules_version = '2';
 
 // Reference Cloud Firestore Security Rules for challenges.theelefit.com
-// NOTE: Do NOT deploy without explicit approval. Provided as architectural blueprint
-// enforcing server-side data separation between public published results and private records.
+// NOTE: Do NOT deploy to production without explicit approval.
+// Enforces server-side data separation, strict `fall2026_v2` feedback schema validation,
+// trusted server timestamps, anonymous privacy guarantees, and admin-only feedback reads.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -11,11 +12,118 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && request.auth.token.admin == true;
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.role == 'admin'
+      );
     }
 
     function isOwner(uid) {
       return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidRating(val) {
+      return val is int && val >= 1 && val <= 5;
+    }
+
+    function isStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems;
+    }
+
+    function isOptionalText(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidFeedbackV2(data, feedbackId) {
+      let validCompletionStatuses = [
+        'Completed the challenge',
+        'Participated but could not complete',
+        'Registered but could not participate'
+      ];
+      let nonCompletionStatuses = [
+        'Participated but could not complete',
+        'Registered but could not participate'
+      ];
+      let validRecommend = ['Definitely', 'Maybe', 'No'];
+      let validNextInterest = [
+        'Yes, count me in!',
+        'Interested, depending on the format',
+        'Not this time'
+      ];
+      let positiveNextInterest = [
+        'Yes, count me in!',
+        'Interested, depending on the format'
+      ];
+
+      // Allowlisted keys only — prevents injecting emails, names, body measurements, or scan photos
+      let allowedKeys = [
+        'challengeId',
+        'challengeSlug',
+        'surveyVersion',
+        'createdAt',
+        'isAnonymous',
+        'userId',
+        'challengeRating',
+        'completionStatus',
+        'completionBarriers',
+        'challengeHighlights',
+        'appRating',
+        'didNotUseApp',
+        'appUsageStatus',
+        'improvementAreas',
+        'wouldRecommend',
+        'nextChallengeInterest',
+        'preferredChallengeTypes',
+        'preferredSupport',
+        'personalAchievement',
+        'writtenFeedback',
+        'testimonialConsent'
+      ];
+
+      let identityValid = data.isAnonymous == true
+        ? (
+            data.userId == null &&
+            data.testimonialConsent == false &&
+            !feedbackId.matches('.*' + request.auth.uid + '.*')
+          )
+        : (
+            data.isAnonymous == false &&
+            data.userId == request.auth.uid &&
+            feedbackId == (data.challengeId + '__' + request.auth.uid + '__' + data.surveyVersion)
+          );
+
+      let appRatingValid = data.didNotUseApp == true
+        ? (data.appUsageStatus == 'did_not_use' && data.appRating == null)
+        : (data.didNotUseApp == false && data.appUsageStatus == 'used' && isValidRating(data.appRating));
+
+      let barriersValid = data.completionStatus in nonCompletionStatuses
+        ? isStringList(data.completionBarriers, 10)
+        : (data.completionBarriers is list && data.completionBarriers.size() == 0);
+
+      let nextTypesValid = data.nextChallengeInterest in positiveNextInterest
+        ? isStringList(data.preferredChallengeTypes, 10)
+        : (data.preferredChallengeTypes is list && data.preferredChallengeTypes.size() == 0);
+
+      return data.keys().hasOnly(allowedKeys) &&
+        data.challengeId is string && data.challengeId.size() > 0 && data.challengeId.size() <= 64 &&
+        data.challengeSlug is string && data.challengeSlug.size() > 0 && data.challengeSlug.size() <= 64 &&
+        data.surveyVersion == 'fall2026_v2' &&
+        data.createdAt == request.time &&
+        data.isAnonymous is bool &&
+        identityValid &&
+        isValidRating(data.challengeRating) &&
+        data.completionStatus in validCompletionStatuses &&
+        barriersValid &&
+        isStringList(data.challengeHighlights, 10) &&
+        appRatingValid &&
+        isStringList(data.improvementAreas, 12) &&
+        data.wouldRecommend in validRecommend &&
+        data.nextChallengeInterest in validNextInterest &&
+        nextTypesValid &&
+        isStringList(data.preferredSupport, 10) &&
+        isOptionalText(data.personalAchievement, 2000) &&
+        isOptionalText(data.writtenFeedback, 3000) &&
+        data.testimonialConsent is bool;
     }
 
     // 1. Public challenge metadata (Fall 2026 & future challenges)
@@ -50,18 +158,13 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Challenge-portal feedback (challenges.theelefit.com /feedback page).
-    // Signed-in users create their own doc; only admins can read/edit/delete.
+    // 4. Participant feedback (`challengeFeedback` — survey version `fall2026_v2`)
+    // - Signed-in users can create validated v2 records (either identified with deterministic
+    //   duplicate-proof doc ID, or truly anonymous with userId == null and no UID in doc ID).
+    // - Participants can NEVER read, list, update, or delete any feedback documents.
+    // - Only verified administrators can read feedback analytics or manage records.
     match /challengeFeedback/{feedbackId} {
-      allow create: if isSignedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.overallRating is int
-        && request.resource.data.overallRating >= 1 && request.resource.data.overallRating <= 5
-        && request.resource.data.appExperienceRating is int
-        && request.resource.data.appExperienceRating >= 1 && request.resource.data.appExperienceRating <= 5
-        && request.resource.data.suggestions is string && request.resource.data.suggestions.size() <= 1000
-        && request.resource.data.writtenFeedback is string && request.resource.data.writtenFeedback.size() <= 2000
-        && request.resource.data.createdAt == request.time;
+      allow create: if isSignedIn() && isValidFeedbackV2(request.resource.data, feedbackId);
       allow read, update, delete: if isAdmin();
     }
 

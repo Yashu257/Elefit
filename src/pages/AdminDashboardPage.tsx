@@ -247,7 +247,7 @@ export function AdminDashboardPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
               <SectionCard
                 title={`Pending Final Submission Queue (${adminOverview.pendingFinalParticipants.length})`}
                 subtitle="Participants with approved baseline awaiting formal final scan"
@@ -323,11 +323,12 @@ export function AdminDashboardPage() {
                   ))}
                 </div>
 
-                <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <div className="mt-4 border-t border-slate-100 pt-4">
+                  <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                     Resubmissions &amp; Admin Review Notes ({adminOverview.reviewAuditItems.length})
                   </p>
-                  {adminOverview.reviewAuditItems.map((item, idx) => (
+                  <div className="max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
+                    {adminOverview.reviewAuditItems.map((item, idx) => (
                     <div
                       key={`${item.publicId}-${idx}`}
                       className="rounded-2xl border border-slate-200/80 bg-[#F8FAF6] p-3 text-xs"
@@ -356,6 +357,7 @@ export function AdminDashboardPage() {
                       )}
                     </div>
                   ))}
+                  </div>
                 </div>
               </SectionCard>
             </div>

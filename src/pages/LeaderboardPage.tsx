@@ -4,7 +4,6 @@ import { challengeDataService } from '../services';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useAppSettings } from '../context/AppSettingsContext';
 import { EmptyState, ErrorState, PageSkeleton } from '../components/ui/StateViews';
-import { CompletionBadge, EligibilityBadge } from '../components/ui/Badges';
 import { formatNumber, formatPercent, formatShortDate } from '../utils/formatters';
 
 type ScoringMode = 'app' | 'infographic';
@@ -218,13 +217,6 @@ export function LeaderboardPage() {
                       {mode === 'app' ? 'App pts' : 'Infographic'}
                     </span>
                   </div>
-                  <span
-                    className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      isFirst ? 'bg-white/10 text-slate-200' : 'bg-[#EEF9E1] text-[#357A12]'
-                    }`}
-                  >
-                    {entry.approvedSubmissionCount} approved
-                  </span>
                 </div>
 
                 {entry.percents && (
@@ -360,10 +352,11 @@ export function LeaderboardPage() {
                         <p className="break-words font-display text-sm leading-snug font-bold text-[#111619]">
                           {row.displayName}
                         </p>
-                        <p className="whitespace-nowrap text-[11px] text-slate-500">
-                          {row.approvedSubmissionCount} approved
-                          {row.pendingClarification ? ' · Pending Clarification' : ''}
-                        </p>
+                        {row.pendingClarification && (
+                          <p className="whitespace-nowrap text-[11px] text-amber-700">
+                            Pending Clarification
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
@@ -383,17 +376,6 @@ export function LeaderboardPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                    <CompletionBadge
-                      hasBaseline={row.hasApprovedBaseline}
-                      hasFinal={row.hasApprovedFinal}
-                    />
-                    <EligibilityBadge
-                      eligibleForPrizes={row.eligibleForPrizes}
-                      disqualified={row.disqualified}
-                      prizeQualifiedComplete={row.prizeQualifiedComplete}
-                    />
-                  </div>
                 </div>
               ))}
             </div>
@@ -401,7 +383,7 @@ export function LeaderboardPage() {
             {/* Desktop Clean Published Table */}
             <div className="hidden overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs lg:block">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[860px] border-collapse text-left">
+                <table className="w-full min-w-[680px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-slate-200/80 bg-[#F8FAF6] text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       <th className="py-3.5 pr-3 pl-6">Rank</th>
@@ -411,9 +393,7 @@ export function LeaderboardPage() {
                       </th>
                       <th className="px-3 py-3.5 text-right">Body Fat %</th>
                       <th className="px-3 py-3.5 text-right">Weight %</th>
-                      <th className="px-3 py-3.5 text-right">Muscle %</th>
-                      <th className="px-3 py-3.5">Verification</th>
-                      <th className="py-3.5 pr-6 pl-3">Prize Status</th>
+                      <th className="py-3.5 pr-6 pl-3 text-right">Muscle %</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
@@ -431,22 +411,21 @@ export function LeaderboardPage() {
                               <p className="font-display font-bold text-[#111619]">
                                 {row.displayName}
                               </p>
-                              <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                                <span className="whitespace-nowrap">
-                                  {row.approvedSubmissionCount} approved
-                                </span>
-                                {row.pendingClarification && (
-                                  <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                                    Pending Clarification
-                                  </span>
-                                )}
-                                {row.usesInterimComparison && (
-                                  <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
-                                    <Sparkles className="h-2.5 w-2.5" />
-                                    Interim Check-In
-                                  </span>
-                                )}
-                              </div>
+                              {(row.pendingClarification || row.usesInterimComparison) && (
+                                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+                                  {row.pendingClarification && (
+                                    <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                      Pending Clarification
+                                    </span>
+                                  )}
+                                  {row.usesInterimComparison && (
+                                    <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                                      <Sparkles className="h-2.5 w-2.5" />
+                                      Interim Check-In
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -493,7 +472,7 @@ export function LeaderboardPage() {
                             {formatPercent(row.percents?.weight, { showSign: true })}
                           </span>
                         </td>
-                        <td className="px-3 py-3.5 text-right font-mono text-xs tabular-nums">
+                        <td className="py-3.5 pr-6 pl-3 text-right font-mono text-xs tabular-nums">
                           <span
                             className={
                               row.percents
@@ -507,19 +486,6 @@ export function LeaderboardPage() {
                           >
                             {formatPercent(row.percents?.muscle, { showSign: true })}
                           </span>
-                        </td>
-                        <td className="px-3 py-3.5">
-                          <CompletionBadge
-                            hasBaseline={row.hasApprovedBaseline}
-                            hasFinal={row.hasApprovedFinal}
-                          />
-                        </td>
-                        <td className="py-3.5 pr-6 pl-3">
-                          <EligibilityBadge
-                            eligibleForPrizes={row.eligibleForPrizes}
-                            disqualified={row.disqualified}
-                            prizeQualifiedComplete={row.prizeQualifiedComplete}
-                          />
                         </td>
                       </tr>
                     ))}

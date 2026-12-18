@@ -214,10 +214,19 @@ export interface NormalizedFeedbackRecord {
   challengeSlug: string;
   surveyVersion: string;
   createdAt: string;
-  storageTarget: 'firestore' | 'firestore-emulator' | 'local-dev-sandbox' | 'render-api' | 'local-preview';
+  storageTarget:
+    | 'postgres-api'
+    | 'firestore'
+    | 'firestore-emulator'
+    | 'local-dev-sandbox'
+    | 'render-api'
+    | 'local-preview';
   isAnonymous: boolean;
   /** Strictly null for anonymous submissions — never populated from profile/auth */
   userId: string | null;
+  /** Populated ONLY by admin-protected API for identified submissions; null when anonymous */
+  submitterName?: string | null;
+  submitterEmail?: string | null;
   // Q1
   challengeRating: number | null;
   // Q2
@@ -405,13 +414,18 @@ export function normalizeRawFeedbackRecord(
     createdAt = (createdAtRaw as { toDate: () => Date }).toDate().toISOString();
   }
 
-  const rawStorage = String(raw.storageTarget ?? 'firestore');
+  const rawStorage = String(raw.storageTarget ?? 'postgres-api');
   const storageTarget = (
-    ['firestore', 'firestore-emulator', 'local-dev-sandbox', 'render-api', 'local-preview'].includes(
-      rawStorage,
-    )
+    [
+      'postgres-api',
+      'firestore',
+      'firestore-emulator',
+      'local-dev-sandbox',
+      'render-api',
+      'local-preview',
+    ].includes(rawStorage)
       ? rawStorage
-      : 'firestore'
+      : 'postgres-api'
   ) as NormalizedFeedbackRecord['storageTarget'];
 
   const challengeId =
@@ -432,11 +446,21 @@ export function normalizeRawFeedbackRecord(
     createdAt,
     storageTarget,
     isAnonymous,
-    // Strictly never link anonymous records to any userId
+    // Strictly never link anonymous records to any userId or profile
     userId: isAnonymous
       ? null
       : typeof raw.userId === 'string' && raw.userId.trim()
         ? raw.userId.trim()
+        : null,
+    submitterName: isAnonymous
+      ? null
+      : typeof raw.submitterName === 'string' && raw.submitterName.trim()
+        ? raw.submitterName.trim()
+        : null,
+    submitterEmail: isAnonymous
+      ? null
+      : typeof raw.submitterEmail === 'string' && raw.submitterEmail.trim()
+        ? raw.submitterEmail.trim()
         : null,
     challengeRating,
     completionStatus,
@@ -686,6 +710,8 @@ export function buildFeedbackCsv(records: NormalizedFeedbackRecord[]): string {
     'Challenge ID',
     'Survey Version',
     'Privacy Mode',
+    'Submitted By Name',
+    'Submitted By Email',
     'Challenge Rating (1-5)',
     'Completion Status',
     'Completion Barriers',
@@ -718,11 +744,18 @@ export function buildFeedbackCsv(records: NormalizedFeedbackRecord[]): string {
         ? 'Yes (Contact consent only)'
         : 'No';
 
+    const submittedByName = r.isAnonymous
+      ? 'Anonymous'
+      : r.submitterName || 'Profile unavailable';
+    const submittedByEmail = r.isAnonymous ? '' : r.submitterEmail || '';
+
     return [
       r.createdAt,
       r.challengeId,
       r.surveyVersion,
       r.isAnonymous ? 'Anonymous' : 'Identified',
+      submittedByName,
+      submittedByEmail,
       r.challengeRating !== null ? String(r.challengeRating) : '',
       r.completionStatus ?? '',
       r.completionBarriers.join('; '),

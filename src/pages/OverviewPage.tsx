@@ -537,9 +537,6 @@ export function OverviewPage() {
                       <p className="break-words font-display text-sm leading-snug font-bold text-[#111619]">
                         {leader.displayName}
                       </p>
-                      <p className="whitespace-nowrap text-[11px] text-slate-500">
-                        {leader.approvedSubmissionCount} approved
-                      </p>
                     </div>
                   </div>
 

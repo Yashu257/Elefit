@@ -24,6 +24,29 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 4000);
 const DATASET_PATH = path.resolve(__dirname, '../src/data/elefit_thunder_export.json');
 
+// Lightweight in-memory rate limit for unauthenticated anonymous feedback submissions
+const ANON_RATE_WINDOW_MS = 15 * 60 * 1000;
+const ANON_RATE_MAX_PER_IP = 10;
+const anonSubmissionsByIp = new Map();
+
+function checkAnonIpRateLimit(req) {
+  const forwarded = req.headers['x-forwarded-for'];
+  const rawIp =
+    (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : null) ||
+    req.socket?.remoteAddress ||
+    'unknown';
+  const now = Date.now();
+  const recent = (anonSubmissionsByIp.get(rawIp) || []).filter(
+    (ts) => now - ts < ANON_RATE_WINDOW_MS,
+  );
+  if (recent.length >= ANON_RATE_MAX_PER_IP) {
+    return false;
+  }
+  recent.push(now);
+  anonSubmissionsByIp.set(rawIp, recent);
+  return true;
+}
+
 function getAllowedOrigins() {
   return (process.env.ALLOWED_ORIGINS || '*')
     .split(',')
@@ -248,13 +271,30 @@ export function createAppServer() {
           return;
         }
 
-        const verified = await verifyAuthenticatedRequest(req);
+        const hasAuthHeader = Boolean(
+          typeof req.headers.authorization === 'string' && req.headers.authorization.trim(),
+        );
+        const verified = hasAuthHeader ? await verifyAuthenticatedRequest(req) : null;
         const body = await readBody(req);
         const validated = validateFeedbackPayload(body);
 
+        if (!verified && !validated.isAnonymous) {
+          throw new AuthError(
+            401,
+            'Please sign in with your EleFit account to submit identified feedback.',
+          );
+        }
+
+        if (!verified && !checkAnonIpRateLimit(req)) {
+          sendJson(res, 429, {
+            error: 'Too many anonymous feedback submissions. Please wait a few minutes and try again.',
+          });
+          return;
+        }
+
         // NOTE: Never log verified.uid alongside feedback id or Authorization header
         // so anonymous submissions cannot be correlated via server logs.
-        const saved = await insertFeedbackRecord(pool, validated, verified.uid);
+        const saved = await insertFeedbackRecord(pool, validated, verified?.uid ?? null);
         sendJson(res, 201, saved);
         return;
       }

@@ -137,10 +137,67 @@ try {
   console.log('PASS: Created 2 admin accounts (isAdmin flag + superAdmin role) and 4 participants');
 
   console.log('\n=== 3. Unauthenticated & Validation Checks ===');
-  assert.equal((await apiFetch('/api/feedback', { method: 'POST', body: {} })).status, 401);
+  assert.equal((await apiFetch('/api/feedback', { method: 'POST', body: {} })).status, 400);
+  // Unauthenticated identified submission MUST still return 401
+  assert.equal(
+    (
+      await apiFetch('/api/feedback', {
+        method: 'POST',
+        body: {
+          challengeId: CHALLENGE_ID,
+          challengeSlug: CHALLENGE_SLUG,
+          surveyVersion: SURVEY_VERSION,
+          isAnonymous: false,
+          challengeRating: 5,
+          completionStatus: 'Completed the challenge',
+          completionBarriers: [],
+          challengeHighlights: [],
+          didNotUseApp: false,
+          appRating: 5,
+          improvementAreas: [],
+          wouldRecommend: 'Definitely',
+          nextChallengeInterest: 'Not this time',
+          preferredChallengeTypes: [],
+          preferredSupport: [],
+        },
+      })
+    ).status,
+    401,
+  );
+  // Unauthenticated anonymous submission MUST succeed (201) with userId=null
+  const anonGuest = await apiFetch('/api/feedback', {
+    method: 'POST',
+    body: {
+      challengeId: CHALLENGE_ID,
+      challengeSlug: CHALLENGE_SLUG,
+      surveyVersion: SURVEY_VERSION,
+      isAnonymous: true,
+      challengeRating: 5,
+      completionStatus: 'Completed the challenge',
+      completionBarriers: [],
+      challengeHighlights: ['Community support and motivation'],
+      didNotUseApp: true,
+      appRating: null,
+      improvementAreas: [],
+      wouldRecommend: 'Definitely',
+      nextChallengeInterest: 'Yes, count me in!',
+      preferredChallengeTypes: ['Body recomposition'],
+      preferredSupport: ['Nutrition guidance'],
+      personalAchievement: 'Logged-out guest submission test.',
+      writtenFeedback: '',
+      testimonialConsent: false,
+    },
+  });
+  assert.equal(anonGuest.status, 201);
+  assert.equal(anonGuest.json.isAnonymous, true);
+  assert.equal(anonGuest.json.userId, null);
+  assert.equal(anonGuest.json.testimonialConsent, false);
+  assert.ok(anonGuest.json.firestoreDocId.startsWith('anon_'));
+  await pool.query('TRUNCATE TABLE challenge_feedback, challenge_feedback_receipts');
+
   assert.equal((await apiFetch('/api/admin/feedback')).status, 401);
   assert.equal((await apiFetch('/api/admin/feedback/export?format=csv')).status, 401);
-  console.log('PASS: Unauthenticated requests return 401');
+  console.log('PASS: Unauthenticated identified/admin return 401; unauthenticated anonymous returns 201');
 
   // Invalid payloads
   assert.equal(

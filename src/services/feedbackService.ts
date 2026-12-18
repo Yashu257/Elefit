@@ -206,15 +206,24 @@ class FeedbackService {
       const apiBase = resolveApiBaseUrl();
 
       if (apiBase) {
-        const token = await getVerifiedBearerToken();
+        const currentUser = getFirebaseAuth()?.currentUser ?? null;
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+
+        if (currentUser) {
+          headers.Authorization = `Bearer ${await currentUser.getIdToken()}`;
+        } else {
+          // Unauthenticated visitors can submit ONLY anonymously (no identity or testimonial consent)
+          body.isAnonymous = true;
+          body.testimonialConsent = false;
+        }
+
         let response: Response;
         try {
           response = await fetch(`${apiBase}/api/feedback`, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
+            headers,
             body: JSON.stringify(body),
           });
         } catch {

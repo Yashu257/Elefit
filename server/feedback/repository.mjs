@@ -74,13 +74,15 @@ function mapRowToApiRecord(row) {
  * and the feedback row inside a single PostgreSQL transaction.
  */
 export async function insertFeedbackRecord(pool, validated, verifiedUid) {
-  const dedupeKey = computeDedupeKey(
-    validated.challengeId,
-    verifiedUid,
-    validated.surveyVersion,
-  );
-
   const isAnonymous = validated.isAnonymous;
+  if (!verifiedUid && !isAnonymous) {
+    throw new Error('Verified user ID is required for non-anonymous feedback.');
+  }
+
+  const dedupeKey = verifiedUid
+    ? computeDedupeKey(validated.challengeId, verifiedUid, validated.surveyVersion)
+    : null;
+
   const firestoreDocId = isAnonymous
     ? `anon_${crypto.randomUUID()}`
     : `${validated.challengeId}__${verifiedUid}__${validated.surveyVersion}`;
@@ -91,12 +93,14 @@ export async function insertFeedbackRecord(pool, validated, verifiedUid) {
   try {
     await client.query('BEGIN');
 
-    // 1. Insert unlinkable receipt first — prevents duplicate identified & anonymous submissions
-    await client.query(
-      `INSERT INTO challenge_feedback_receipts (dedupe_key, challenge_id, survey_version)
-       VALUES ($1, $2, $3)`,
-      [dedupeKey, validated.challengeId, validated.surveyVersion],
-    );
+    // 1. Insert unlinkable receipt when authenticated — prevents duplicate submissions per UID
+    if (dedupeKey) {
+      await client.query(
+        `INSERT INTO challenge_feedback_receipts (dedupe_key, challenge_id, survey_version)
+         VALUES ($1, $2, $3)`,
+        [dedupeKey, validated.challengeId, validated.surveyVersion],
+      );
+    }
 
     // 2. Insert feedback payload (zero UID, zero consent when anonymous)
     const insertRes = await client.query(

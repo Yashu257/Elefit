@@ -216,6 +216,7 @@ export function FeedbackPage() {
 
   const storageMode = useMemo(() => feedbackService.getStorageModeInfo(), []);
 
+  const effectiveAnonymous = !session.isAuthenticated || form.isAnonymous;
   const showQ3 = shouldShowCompletionBarriers(form.completionStatus);
   const showQ9 = shouldShowPreferredChallengeTypes(form.nextChallengeInterest);
 
@@ -320,9 +321,9 @@ export function FeedbackPage() {
         challengeId: feedbackService.getActiveChallengeId(),
         challengeSlug: DEFAULT_CHALLENGE_SLUG,
         surveyVersion: FEEDBACK_SURVEY_VERSION,
-        isAnonymous: form.isAnonymous,
-        // Strictly null when anonymous — never link UID, email, or name
-        userId: form.isAnonymous ? null : session.authUid,
+        isAnonymous: effectiveAnonymous,
+        // Strictly null when anonymous or unauthenticated — never link UID, email, or name
+        userId: effectiveAnonymous ? null : session.authUid,
         challengeRating: form.challengeRating as number,
         completionStatus: form.completionStatus as CompletionStatusOption,
         completionBarriers: showQ3 ? form.completionBarriers : [],
@@ -337,7 +338,7 @@ export function FeedbackPage() {
         preferredSupport: form.preferredSupport,
         personalAchievement: form.personalAchievement.trim(),
         writtenFeedback: form.writtenFeedback.trim(),
-        testimonialConsent: form.isAnonymous ? false : form.testimonialConsent,
+        testimonialConsent: effectiveAnonymous ? false : form.testimonialConsent,
       });
 
       // Clear form ONLY after confirmed save
@@ -489,9 +490,10 @@ export function FeedbackPage() {
                 <div className="inline-flex shrink-0 rounded-2xl border border-slate-200 bg-[#F8FAF6] p-1">
                   <button
                     type="button"
+                    disabled={!session.isAuthenticated}
                     onClick={() => handleAnonymousToggle(false)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                      !form.isAnonymous
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                      !effectiveAnonymous
                         ? 'bg-[#111619] text-[#9AE62E] shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
@@ -503,7 +505,7 @@ export function FeedbackPage() {
                     type="button"
                     onClick={() => handleAnonymousToggle(true)}
                     className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                      form.isAnonymous
+                      effectiveAnonymous
                         ? 'bg-[#111619] text-[#9AE62E] shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
@@ -514,22 +516,35 @@ export function FeedbackPage() {
                 </div>
               </div>
 
-              {form.isAnonymous ? (
+              {effectiveAnonymous ? (
                 <div className="mt-3 flex items-start gap-2 rounded-2xl border border-[#D7F0BA] bg-[#F5FBE9]/70 px-3.5 py-2.5 text-xs text-slate-700">
                   <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#3F8E16]" />
                   <span>
-                    <strong>Anonymous Mode active:</strong> Your feedback document will store{' '}
-                    <code className="font-mono">userId: null</code> with zero email, name, or
-                    profile details, and will appear strictly as <strong>Anonymous</strong> in the
-                    Admin Dashboard and CSV exports. Testimonial contact consent (Q13) is disabled
-                    because we will not store your identity.
+                    {!session.isAuthenticated ? (
+                      <>
+                        <strong>Submitting anonymously (no sign-in required):</strong> Your feedback
+                        will store <code className="font-mono">userId: null</code> with zero
+                        identifying details.{' '}
+                        <Link to="/login" className="font-bold text-[#2E7D1B] underline">
+                          Sign in
+                        </Link>{' '}
+                        only if you want EleFit to contact you for a testimonial.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Anonymous Mode active:</strong> Your feedback document will store{' '}
+                        <code className="font-mono">userId: null</code> with zero email, name, or
+                        profile details, and will appear strictly as <strong>Anonymous</strong> in
+                        the Admin Dashboard and CSV exports. Testimonial contact consent (Q13) is
+                        disabled because we will not store your identity.
+                      </>
+                    )}
                   </span>
                 </div>
               ) : (
                 <p className="mt-3 text-[11px] text-slate-500">
-                  {session.isAuthenticated
-                    ? 'Signed in: your submission is protected against duplicate entries and visible only to authorized EleFit administrators.'
-                    : 'Not signed in: you can still complete the form or switch to Anonymous Mode. In live Firestore, authenticated sign-in is required to submit.'}
+                  Signed in: your submission is protected against duplicate entries and visible only
+                  to authorized EleFit administrators.
                 </p>
               )}
             </section>
@@ -906,14 +921,14 @@ export function FeedbackPage() {
               <div className="rounded-2xl border border-slate-200 bg-[#F8FAF6] p-4">
                 <label
                   className={`flex items-start gap-3 ${
-                    form.isAnonymous ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                    effectiveAnonymous ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                   }`}
                 >
                   <input
                     id="field-testimonialConsent"
                     type="checkbox"
-                    disabled={form.isAnonymous}
-                    checked={form.isAnonymous ? false : form.testimonialConsent}
+                    disabled={effectiveAnonymous}
+                    checked={effectiveAnonymous ? false : form.testimonialConsent}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, testimonialConsent: e.target.checked }))
                     }
@@ -929,8 +944,8 @@ export function FeedbackPage() {
                     <p className="mt-1 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">
                       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4D9E15]" />
                       <span>
-                        {form.isAnonymous
-                          ? 'Disabled while Submit Anonymously is selected because no identity or contact information is stored. Turn off Anonymous Mode if you would like EleFit to reach out.'
+                        {effectiveAnonymous
+                          ? 'Disabled for anonymous or signed-out submissions because no identity or contact information is stored. Sign in and select Standard mode if you would like EleFit to reach out.'
                           : 'Contact consent only — this is not permission to publish a testimonial. EleFit will always obtain your separate explicit permission before publishing any quote or story.'}
                       </span>
                     </p>
@@ -966,19 +981,6 @@ export function FeedbackPage() {
               </div>
             )}
 
-            {/* Sign-in required prompt when connected to Firestore (from PR #1) */}
-            {!session.isAuthenticated &&
-              !session.isAuthLoading &&
-              storageMode.mode !== 'local-dev-sandbox' && (
-                <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
-                  Please{' '}
-                  <Link to="/login" className="underline hover:text-amber-950">
-                    sign in
-                  </Link>{' '}
-                  with your EleFit account to submit feedback.
-                </p>
-              )}
-
             {/* Submit Bar */}
             <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white px-6 py-5 shadow-xs sm:flex-row sm:items-center">
               <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
@@ -993,10 +995,7 @@ export function FeedbackPage() {
 
               <button
                 type="submit"
-                disabled={
-                  submitting ||
-                  (!session.isAuthenticated && storageMode.mode !== 'local-dev-sandbox')
-                }
+                disabled={submitting}
                 className="elefit-neon-btn inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-7 py-3 text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />

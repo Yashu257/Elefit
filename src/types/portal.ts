@@ -63,6 +63,9 @@ export interface FeedbackRecord extends FeedbackSubmissionInput {
   id: string;
   submittedAt: string;
   storageTarget: 'local-preview' | 'render-api' | 'firestore';
+  /** Firebase Auth UID of the submitter (admin-only visibility) */
+  userId?: string | null;
+  userEmail?: string | null;
 }
 
 export interface FeedbackAnalyticsSummary {
@@ -72,4 +75,6 @@ export interface FeedbackAnalyticsSummary {
   recommendRatePct: number | null;
   favoriteAspectCounts: { aspect: string; count: number }[];
   recentFeedback: FeedbackRecord[];
+  /** Set when feedback could not be read from Firestore (e.g. rules not deployed) */
+  loadError: string | null;
 }

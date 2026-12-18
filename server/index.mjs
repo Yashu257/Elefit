@@ -12,7 +12,6 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '*')
   .filter(Boolean);
 
 const DATASET_PATH = path.resolve(__dirname, '../src/data/elefit_thunder_export.json');
-const FEEDBACK_STORE_PATH = path.resolve(__dirname, 'feedback_store.json');
 
 function loadSanitizedDataset() {
   const raw = JSON.parse(fs.readFileSync(DATASET_PATH, 'utf8'));
@@ -20,20 +19,6 @@ function loadSanitizedDataset() {
 }
 
 const dataset = loadSanitizedDataset();
-
-function readFeedbackStore() {
-  try {
-    if (!fs.existsSync(FEEDBACK_STORE_PATH)) return [];
-    const parsed = JSON.parse(fs.readFileSync(FEEDBACK_STORE_PATH, 'utf8'));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeFeedbackStore(items) {
-  fs.writeFileSync(FEEDBACK_STORE_PATH, JSON.stringify(items, null, 2), 'utf8');
-}
 
 function setCorsHeaders(req, res) {
   const origin = req.headers.origin;
@@ -192,69 +177,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === 'POST' && pathname === '/api/feedback') {
-    try {
-      const body = await readBody(req);
-      const overallRating = Number(body.overallRating);
-      const appExperienceRating = Number(body.appExperienceRating);
-      const suggestions = String(body.suggestions || '').trim().slice(0, 1000);
-      const writtenFeedback = String(body.writtenFeedback || '').trim().slice(0, 2000);
-      const favoriteAspect = String(body.favoriteAspect || '').trim().slice(0, 120);
-
-      if (
-        !Number.isFinite(overallRating) ||
-        overallRating < 1 ||
-        overallRating > 5 ||
-        !Number.isFinite(appExperienceRating) ||
-        appExperienceRating < 1 ||
-        appExperienceRating > 5
-      ) {
-        sendJson(res, 400, { error: 'Ratings must be numbers between 1 and 5.' });
-        return;
-      }
-
-      if (!suggestions && !writtenFeedback) {
-        sendJson(res, 400, { error: 'Please include feedback or suggestions.' });
-        return;
-      }
-
-      const record = {
-        id: `fb-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        challengeSlug: String(body.challengeSlug || 'thunder-fall-2026').slice(0, 64),
-        overallRating,
-        appExperienceRating,
-        favoriteAspect,
-        wouldRecommend: Boolean(body.wouldRecommend),
-        suggestions,
-        writtenFeedback,
-        submittedByPublicId: body.submittedByPublicId ? 'Authenticated Member' : null,
-        submittedAt: new Date().toISOString(),
-        storageTarget: 'render-api',
-      };
-
-      const existing = readFeedbackStore();
-      existing.unshift(record);
-      writeFeedbackStore(existing);
-
-      sendJson(res, 201, record);
-    } catch (err) {
-      sendJson(res, 400, { error: err instanceof Error ? err.message : 'Bad request' });
-    }
-    return;
-  }
-
-  if (req.method === 'GET' && pathname === '/api/admin/feedback') {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    if (!ADMIN_API_KEY || token !== ADMIN_API_KEY) {
-      sendJson(res, 403, { error: 'Administrator authorization required.' });
-      return;
-    }
-
-    const records = readFeedbackStore();
-    sendJson(res, 200, { totalResponses: records.length, responses: records });
-    return;
-  }
+  // Feedback is written directly to Cloud Firestore (`challengeFeedback`) by the
+  // portal frontend; the old file-based /api/feedback endpoints were removed
+  // because Render's ephemeral disk wiped feedback_store.json on every restart.
 
   sendJson(res, 404, { error: 'Not found' });
 });

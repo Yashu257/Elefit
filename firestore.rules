@@ -1,39 +1,180 @@
 rules_version = '2';
-
-// Reference Cloud Firestore Security Rules for challenges.theelefit.com
-// NOTE: Do NOT deploy to production without explicit approval.
-// Enforces server-side data separation, strict `fall2026_v2` feedback schema validation,
-// trusted server timestamps, anonymous privacy guarantees, and admin-only feedback reads.
-
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ─── HELPER FUNCTIONS ───────────────────────────────────────────────────
     function isSignedIn() {
       return request.auth != null;
     }
-
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.admin == true ||
-        request.auth.token.role == 'admin'
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          //get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true ||
+          //get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'superAdmin']
+                    // .get(field, default) avoids "Property is undefined" evaluation
+          // errors when a user doc has no isAdmin/role field (most users).
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['admin', 'superAdmin']
+        )
       );
     }
-
-    function isOwner(uid) {
-      return isSignedIn() && request.auth.uid == uid;
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isValidRating(val) {
+    // ─── COLLECTIONS ────────────────────────────────────────────────────────
+
+    // User profiles & Legacy subcollections
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) || isAdmin();
+
+      match /aiCoachSchedules/{scheduleId} {
+        allow read, write: if isOwner(userId);
+      }
+      // Body-composition backup: scale profiles + weight history. Owner-only.
+      match /bodyMembers/{memberId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /bodyMeasurements/{measurementId} {
+        allow read, write: if isOwner(userId);
+      }
+      // Food-log backup (one doc per day). Owner-only — personal health data.
+      match /mealLogs/{dateKey} {
+        allow read, write: if isOwner(userId);
+      }
+      // Workout-log backup (one doc per day). Owner-only — personal health data.
+      match /workoutLogs/{dateKey} {
+        allow read, write: if isOwner(userId);
+      }
+      // Water-log backup (one doc per day). Owner-only — personal health data.
+      match /waterLogs/{dateKey} {
+        allow read, write: if isOwner(userId);
+      }
+      // App state backup (e.g. the daily activity streak). Owner-only.
+      match /appState/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Read widened to any signed-in user so the marketing analytics dashboard
+    // can list all app users. Write stays owner-only (unchanged).
+    match /profiles/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId);
+    }
+
+    // Challenges - Discovery is public, configuration is Admin-only
+    match /challenges/{challengeId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      match /packages/{packageId} {
+        allow read: if (isSignedIn() && (resource == null || resource.data.isActive == true)) || isAdmin();
+        allow create, update, delete: if isAdmin();
+      }
+      // Sanitized public leaderboard. Any signed-in user may READ it (it holds
+      // only display name + derived scores, no private measurements/photos/
+      // payment). Only an admin-context recompute writes it.
+      match /leaderboard/{userId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin();
+      }
+
+
+      match /participants/{userId} {
+        allow list: if isAdmin();
+        allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+        allow create: if isSignedIn() && isOwner(userId);
+        allow update: if isAdmin() || (
+          isOwner(userId) &&
+          (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'paymentStatus', 'eligibleForPrizes', 'disqualified', 'disqualificationReason',
+              'amountDue', 'amountCollected', 'verifiedByAdminId', 'baselineSubmitted',
+              'paymentFailureReason', 'paymentFailedAt', 'paymentFailedByAdminId', 'paymentReviewedAt', 'activityPointsBaseline'
+            ]) ||
+            // Participant's FIRST payment submission: pending → pending_review
+            (
+              resource.data.paymentStatus == 'pending' &&
+              request.resource.data.paymentStatus == 'pending_review' &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'paymentStatus', 'paymentMethod', 'paymentReference', 'paymentProofUrl',
+                'paymentProofSubmittedAt', 'paymentProofNotes', 'latestPaymentRecordId', 'updatedAt'
+              ])
+            ) ||
+            // Recovery re-submission after a failed payment: failed → pending_review
+            // (must allow latestPaymentRecordId — resubmitPaymentProof sets a NEW record id)
+            (
+              resource.data.paymentStatus == 'failed' &&
+              request.resource.data.paymentStatus == 'pending_review' &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'paymentStatus', 'paymentMethod', 'paymentReference', 'paymentProofUrl',
+                'paymentProofSubmittedAt', 'paymentProofNotes', 'latestPaymentRecordId', 'updatedAt'
+              ])
+            )
+          )
+        );
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Collection-group read: a user can query their own participant records
+    // across all challenges (home "My Challenge / Join Challenge" tile).
+    match /{path=**}/participants/{participantId} {
+      allow read: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+    }
+
+    // Challenge Submissions
+    match /challengeSubmissions/{submissionId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      //allow update: if isAdmin();
+      allow update: if isAdmin() || (
+        isOwner(resource.data.userId) &&
+        request.resource.data.userId == resource.data.userId &&
+        resource.data.reviewStatus in ['rejected', 'needsClarification'] &&
+        request.resource.data.reviewStatus == 'submitted'
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Payment Records
+    match /paymentRecords/{paymentId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Notifications
+    // Created either by an admin (addressed TO a participant) or by the user
+    // themselves as a side effect of their own action (e.g. join → self-addressed
+    // "challenge joined"). Deletes stay admin-only.
+    match /notifications/{notificationId} {
+      //allow read: if isSignedIn() && resource.data.recipientUserId == request.auth.uid;
+      // Admins may read any notification (needed to dedupe reminder sends);
+      // everyone else reads only their own.
+      allow read: if isSignedIn() && (isAdmin() || resource.data.recipientUserId == request.auth.uid);
+      allow create: if isSignedIn() && ( isAdmin() || request.resource.data.recipientUserId == request.auth.uid );
+      allow update: if isSignedIn() && resource.data.recipientUserId == request.auth.uid
+                   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Admin Audit Logs
+    match /adminAuditLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Challenge-portal feedback (challenges.theelefit.com /feedback page — fall2026_v2).
+    // Signed-in users create validated v2 docs (identified with deterministic duplicate-proof
+    // ID, or anonymous with userId == null and no UID in doc ID); only admins can read/edit/delete.
+    function isValidFeedbackRating(val) {
       return val is int && val >= 1 && val <= 5;
     }
-
-    function isStringList(val, maxItems) {
+    function isFeedbackStringList(val, maxItems) {
       return val is list && val.size() <= maxItems;
     }
-
-    function isOptionalText(val, maxLen) {
-      return val is string && val.size() <= maxLen;
-    }
-
     function isValidFeedbackV2(data, feedbackId) {
       let validCompletionStatuses = [
         'Completed the challenge',
@@ -54,8 +195,6 @@ service cloud.firestore {
         'Yes, count me in!',
         'Interested, depending on the format'
       ];
-
-      // Allowlisted keys only — prevents injecting emails, names, body measurements, or scan photos
       let allowedKeys = [
         'challengeId',
         'challengeSlug',
@@ -94,14 +233,14 @@ service cloud.firestore {
 
       let appRatingValid = data.didNotUseApp == true
         ? (data.appUsageStatus == 'did_not_use' && data.appRating == null)
-        : (data.didNotUseApp == false && data.appUsageStatus == 'used' && isValidRating(data.appRating));
+        : (data.didNotUseApp == false && data.appUsageStatus == 'used' && isValidFeedbackRating(data.appRating));
 
       let barriersValid = data.completionStatus in nonCompletionStatuses
-        ? isStringList(data.completionBarriers, 10)
+        ? isFeedbackStringList(data.completionBarriers, 10)
         : (data.completionBarriers is list && data.completionBarriers.size() == 0);
 
       let nextTypesValid = data.nextChallengeInterest in positiveNextInterest
-        ? isStringList(data.preferredChallengeTypes, 10)
+        ? isFeedbackStringList(data.preferredChallengeTypes, 10)
         : (data.preferredChallengeTypes is list && data.preferredChallengeTypes.size() == 0);
 
       return data.keys().hasOnly(allowedKeys) &&
@@ -111,66 +250,30 @@ service cloud.firestore {
         data.createdAt == request.time &&
         data.isAnonymous is bool &&
         identityValid &&
-        isValidRating(data.challengeRating) &&
+        isValidFeedbackRating(data.challengeRating) &&
         data.completionStatus in validCompletionStatuses &&
         barriersValid &&
-        isStringList(data.challengeHighlights, 10) &&
+        isFeedbackStringList(data.challengeHighlights, 10) &&
         appRatingValid &&
-        isStringList(data.improvementAreas, 12) &&
+        isFeedbackStringList(data.improvementAreas, 12) &&
         data.wouldRecommend in validRecommend &&
         data.nextChallengeInterest in validNextInterest &&
         nextTypesValid &&
-        isStringList(data.preferredSupport, 10) &&
-        isOptionalText(data.personalAchievement, 2000) &&
-        isOptionalText(data.writtenFeedback, 3000) &&
+        isFeedbackStringList(data.preferredSupport, 10) &&
+        data.personalAchievement is string && data.personalAchievement.size() <= 2000 &&
+        data.writtenFeedback is string && data.writtenFeedback.size() <= 3000 &&
         data.testimonialConsent is bool;
     }
 
-    // 1. Public challenge metadata (Fall 2026 & future challenges)
-    match /challenges/{challengeId} {
-      allow read: if true;
-      allow write: if isAdmin();
-
-      // Private participant roster records (never expose raw collection publicly)
-      match /participants/{uid} {
-        allow read: if isOwner(uid) || isAdmin();
-        allow write: if isAdmin();
-      }
-    }
-
-    // 2. Separate Published Results / Leaderboard Collection (Publicly readable, sanitized)
-    // Contains only approved rank, displayName, opaque publicId, scores, and aggregate KPIs.
-    // Never contains email, raw userId, private measurements, or Firebase Storage scan URLs.
-    match /publishedChallengeResults/{challengeId} {
-      allow read: if true;
-      allow write: if isAdmin();
-
-      match /leaderboard/{entryId} {
-        allow read: if true;
-        allow write: if isAdmin();
-      }
-    }
-
-    // 3. Private body-composition submissions (strictly owner or admin)
-    match /challengeSubmissions/{submissionId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAdmin();
-    }
-
-    // 4. Participant feedback (`challengeFeedback` — survey version `fall2026_v2`)
-    // - Signed-in users can create validated v2 records (either identified with deterministic
-    //   duplicate-proof doc ID, or truly anonymous with userId == null and no UID in doc ID).
-    // - Participants can NEVER read, list, update, or delete any feedback documents.
-    // - Only verified administrators can read feedback analytics or manage records.
     match /challengeFeedback/{feedbackId} {
       allow create: if isSignedIn() && isValidFeedbackV2(request.resource.data, feedbackId);
       allow read, update, delete: if isAdmin();
     }
 
-    // 5. Private user profiles
-    match /users/{uid} {
-      allow read, write: if isOwner(uid) || isAdmin();
+    // Early-access marketing leads (public sign-up form)
+    match /earlyAccessLeads/{docId} {
+      allow create: if true;
+      allow read, update, delete: if false;
     }
   }
 }

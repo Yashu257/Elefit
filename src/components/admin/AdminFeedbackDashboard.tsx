@@ -27,7 +27,6 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  buildFeedbackCsv,
   computeFeedbackAnalytics,
   DEFAULT_CHALLENGE_ID,
   type ChartCountDatum,
@@ -171,20 +170,33 @@ export function AdminFeedbackDashboard({
     setEndDate('');
   };
 
-  const handleExportCsv = () => {
-    if (!canExportCsv || analytics.records.length === 0) return;
-    const csvContent = buildFeedbackCsv(analytics.records);
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    link.href = url;
-    link.download = `elefit-challenge-feedback-${dateStamp}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    // Defer revoking the object URL so the browser download stream completes cleanly
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const [exportingFormat, setExportingFormat] = useState<'csv' | 'json' | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const handleExport = async (format: 'csv' | 'json') => {
+    if (!canExportCsv || analytics.records.length === 0 || exportingFormat) return;
+    setExportError(null);
+    setExportingFormat(format);
+    try {
+      const { blob, filename } = await feedbackService.downloadAdminExport(
+        format,
+        filters,
+        analytics.records,
+      );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      // Defer revoking the object URL so the browser download stream completes cleanly
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : `Unable to export ${format.toUpperCase()}.`);
+    } finally {
+      setExportingFormat(null);
+    }
   };
 
   return (
@@ -211,18 +223,39 @@ export function AdminFeedbackDashboard({
             Open Feedback Form →
           </Link>
           {canExportCsv && (
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              disabled={analytics.records.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#111619] px-4 py-1.5 text-xs font-bold text-[#9AE62E] transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV ({analytics.records.length})
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => void handleExport('csv')}
+                disabled={analytics.records.length === 0 || exportingFormat !== null}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#111619] px-4 py-1.5 text-xs font-bold text-[#9AE62E] transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {exportingFormat === 'csv'
+                  ? 'Exporting CSV...'
+                  : `Export CSV (${analytics.records.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExport('json')}
+                disabled={analytics.records.length === 0 || exportingFormat !== null}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-[#111619] transition hover:border-[#111619] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {exportingFormat === 'json'
+                  ? 'Exporting JSON...'
+                  : `Export JSON (${analytics.records.length})`}
+              </button>
+            </>
           )}
         </div>
       </div>
+
+      {exportError && (
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700" role="alert">
+          {exportError}
+        </p>
+      )}
 
       {/* Filters Bar (Challenge + Date Range) */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:px-5">

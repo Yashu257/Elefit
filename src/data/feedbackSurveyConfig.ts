@@ -214,7 +214,13 @@ export interface NormalizedFeedbackRecord {
   challengeSlug: string;
   surveyVersion: string;
   createdAt: string;
-  storageTarget: 'firestore' | 'firestore-emulator' | 'local-dev-sandbox' | 'render-api' | 'local-preview';
+  storageTarget:
+    | 'postgres-api'
+    | 'firestore'
+    | 'firestore-emulator'
+    | 'local-dev-sandbox'
+    | 'render-api'
+    | 'local-preview';
   isAnonymous: boolean;
   /** Strictly null for anonymous submissions — never populated from profile/auth */
   userId: string | null;
@@ -405,13 +411,18 @@ export function normalizeRawFeedbackRecord(
     createdAt = (createdAtRaw as { toDate: () => Date }).toDate().toISOString();
   }
 
-  const rawStorage = String(raw.storageTarget ?? 'firestore');
+  const rawStorage = String(raw.storageTarget ?? 'postgres-api');
   const storageTarget = (
-    ['firestore', 'firestore-emulator', 'local-dev-sandbox', 'render-api', 'local-preview'].includes(
-      rawStorage,
-    )
+    [
+      'postgres-api',
+      'firestore',
+      'firestore-emulator',
+      'local-dev-sandbox',
+      'render-api',
+      'local-preview',
+    ].includes(rawStorage)
       ? rawStorage
-      : 'firestore'
+      : 'postgres-api'
   ) as NormalizedFeedbackRecord['storageTarget'];
 
   const challengeId =

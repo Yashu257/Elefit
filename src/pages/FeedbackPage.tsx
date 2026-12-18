@@ -975,7 +975,7 @@ export function FeedbackPage() {
                   <Link to="/login" className="underline hover:text-amber-950">
                     sign in
                   </Link>{' '}
-                  with your EleFit account to submit feedback to Firestore.
+                  with your EleFit account to submit feedback.
                 </p>
               )}
 
@@ -984,7 +984,7 @@ export function FeedbackPage() {
               <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4D9E15]" />
                 <span>
-                  Stored securely in <code className="font-mono">challengeFeedback</code> (version{' '}
+                  Stored securely via EleFit Challenge API (temporary PostgreSQL storage, version{' '}
                   <code className="font-mono">{FEEDBACK_SURVEY_VERSION}</code>). Restricted to
                   authorized EleFit administrators — never shared with other participants, and never
                   includes scan images or body measurements.

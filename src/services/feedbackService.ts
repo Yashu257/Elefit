@@ -1,14 +1,5 @@
 import {
-  addDoc,
-  collection,
-  doc,
-  getDocs,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-} from 'firebase/firestore';
-import {
+  buildFeedbackCsv,
   computeFeedbackAnalytics,
   DEFAULT_CHALLENGE_ID,
   FEEDBACK_SURVEY_VERSION,
@@ -20,21 +11,13 @@ import {
   type NormalizedFeedbackRecord,
 } from '../data/feedbackSurveyConfig';
 import type { FeedbackSubmissionInput } from '../types/portal';
-import { getFirebaseAuth, getFirebaseDb } from './firebase/firebaseApp';
-import {
-  FIRESTORE_COLLECTIONS,
-  getFirebaseEnvConfig,
-  isFirebaseEmulatorEnabled,
-  isProductionFeedbackWriteBlocked,
-} from './firebase/firebaseConfig';
+import { getFirebaseAuth } from './firebase/firebaseApp';
+import { getFirebaseEnvConfig } from './firebase/firebaseConfig';
 
 const LEGACY_STORAGE_KEY = 'elefit_challenge_feedback_v1';
 const DEV_SANDBOX_STORAGE_KEY = 'elefit_challenge_feedback_v2_dev';
 
-export type FeedbackStorageMode =
-  | 'firestore-emulator'
-  | 'firestore-live'
-  | 'local-dev-sandbox';
+export type FeedbackStorageMode = 'postgres-api' | 'local-dev-sandbox' | 'unconfigured';
 
 export interface FeedbackStorageModeInfo {
   mode: FeedbackStorageMode;
@@ -43,7 +26,23 @@ export interface FeedbackStorageModeInfo {
   isProductionProtected: boolean;
 }
 
-function buildSanitizedFirestorePayload(input: FeedbackSubmissionInput) {
+function resolveApiBaseUrl(): string | null {
+  const raw = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (!raw) return null;
+  const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return withProto.replace(/\/+$/, '');
+}
+
+function isLocalApiUrl(url: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(url);
+}
+
+/**
+ * Builds the request body sent to POST /api/feedback.
+ * NOTE: Deliberately omits `userId` — the backend derives `verifiedUid` exclusively
+ * from the cryptographically verified Firebase Auth ID token in `Authorization: Bearer`.
+ */
+function buildApiSubmissionBody(input: FeedbackSubmissionInput) {
   const isAnonymous = Boolean(input.isAnonymous);
   const didNotUseApp = Boolean(input.didNotUseApp);
   const barriers = shouldShowCompletionBarriers(input.completionStatus)
@@ -58,8 +57,6 @@ function buildSanitizedFirestorePayload(input: FeedbackSubmissionInput) {
     challengeSlug: input.challengeSlug,
     surveyVersion: FEEDBACK_SURVEY_VERSION,
     isAnonymous,
-    // Strictly null for anonymous submissions — never linked to any UID/email/name
-    userId: isAnonymous ? null : input.userId,
     challengeRating: input.challengeRating,
     completionStatus: input.completionStatus,
     completionBarriers: barriers,
@@ -74,57 +71,88 @@ function buildSanitizedFirestorePayload(input: FeedbackSubmissionInput) {
     preferredSupport: [...input.preferredSupport],
     personalAchievement: input.personalAchievement.trim(),
     writtenFeedback: input.writtenFeedback.trim(),
-    // Anonymous responses cannot store contact consent
     testimonialConsent: isAnonymous ? false : Boolean(input.testimonialConsent),
   };
 }
 
+function buildFilterQueryString(filters?: FeedbackFilterOptions, extra?: Record<string, string>) {
+  const params = new URLSearchParams();
+  if (filters?.challengeId && filters.challengeId !== 'all') {
+    params.set('challengeId', filters.challengeId);
+  }
+  if (filters?.startDate) params.set('startDate', filters.startDate);
+  if (filters?.endDate) params.set('endDate', filters.endDate);
+  if (extra) {
+    for (const [k, v] of Object.entries(extra)) {
+      params.set(k, v);
+    }
+  }
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
+async function getVerifiedBearerToken(): Promise<string> {
+  const auth = getFirebaseAuth();
+  if (!auth?.currentUser) {
+    throw new Error('Please sign in with your EleFit account to continue.');
+  }
+  return auth.currentUser.getIdToken();
+}
+
 /**
- * Feedback Service for `challengeFeedback` (`fall2026_v2`).
+ * Feedback Service — Temporary Render PostgreSQL Backend Storage (`fall2026_v2`).
  *
- * Environment safety:
- * - When Firebase Emulator Suite is enabled (`VITE_USE_FIREBASE_EMULATORS=true`),
- *   reads and writes go directly to the local Firestore Emulator `challengeFeedback` collection.
- * - When running in local development against production Firebase (`getfit-with-elefit`),
- *   all writes to production Firestore are strictly blocked and isolated inside a local dev
- *   sandbox (`elefit_challenge_feedback_v2_dev`) so production data is never mutated.
- * - Preserves backward compatibility with legacy v1 feedback documents.
+ * - Browser NEVER connects directly to PostgreSQL.
+ * - All feedback writes, admin analytics reads, and CSV/JSON exports go through the
+ *   authenticated Render backend API (`POST /api/feedback`, `GET /api/admin/feedback`,
+ *   `GET /api/admin/feedback/export`) with `Authorization: Bearer <firebaseIdToken>`.
+ * - Zero dual writes to Firebase Firestore; all other EleFit features stay on Firebase.
  */
 class FeedbackService {
   private inFlightPromise: Promise<NormalizedFeedbackRecord> | null = null;
   private simulateNextFailureMessage: string | null = null;
 
-  /** Dev/QA helper to test failure preservation and retry without altering production behavior. */
   setSimulateNextFailureOnce(message: string | null): void {
     this.simulateNextFailureMessage = message;
   }
 
   getStorageModeInfo(): FeedbackStorageModeInfo {
-    if (isFirebaseEmulatorEnabled()) {
+    const apiBase = resolveApiBaseUrl();
+
+    if (apiBase) {
+      if (isLocalApiUrl(apiBase)) {
+        return {
+          mode: 'postgres-api',
+          label: 'Local PostgreSQL API (Development)',
+          description:
+            'Connected to the local EleFit backend API backed by local PostgreSQL. Zero impact on production Firebase or Render.',
+          isProductionProtected: true,
+        };
+      }
       return {
-        mode: 'firestore-emulator',
-        label: 'Firestore Local Emulator (challengeFeedback)',
+        mode: 'postgres-api',
+        label: 'Render PostgreSQL API (Temporary Storage)',
         description:
-          'Connected to local Firebase Emulators. Safe for development test records with zero impact on production.',
-        isProductionProtected: true,
+          'Feedback is temporarily stored in Render PostgreSQL via the authenticated EleFit backend API for future migration to Firestore.',
+        isProductionProtected: false,
       };
     }
 
-    if (isProductionFeedbackWriteBlocked()) {
+    if (import.meta.env.DEV) {
       return {
         mode: 'local-dev-sandbox',
-        label: 'Local Dev Sandbox (Production Firestore Protected)',
+        label: 'Local Dev Sandbox (No API URL Configured)',
         description:
-          'Production Firebase (getfit-with-elefit) writes are locked off in local dev mode. Start Firebase Emulators with VITE_USE_FIREBASE_EMULATORS=true to test directly against Firestore Emulator.',
+          'VITE_API_BASE_URL is not set. Start the local backend server and set VITE_API_BASE_URL=http://127.0.0.1:4000 to test against local PostgreSQL.',
         isProductionProtected: true,
       };
     }
 
     return {
-      mode: 'firestore-live',
-      label: 'Cloud Firestore (challengeFeedback)',
-      description: 'Connected to Cloud Firestore challengeFeedback collection.',
-      isProductionProtected: false,
+      mode: 'unconfigured',
+      label: 'Feedback API Not Configured',
+      description: 'VITE_API_BASE_URL must be configured to connect to the feedback backend API.',
+      isProductionProtected: true,
     };
   }
 
@@ -150,10 +178,8 @@ class FeedbackService {
   private readAllLocalNormalized(): NormalizedFeedbackRecord[] {
     const v2Raw = this.readLocalKey(DEV_SANDBOX_STORAGE_KEY);
     const legacyRaw = this.readLocalKey(LEGACY_STORAGE_KEY);
-
     const seenIds = new Set<string>();
     const combined: NormalizedFeedbackRecord[] = [];
-
     for (const item of [...v2Raw, ...legacyRaw]) {
       const norm = normalizeRawFeedbackRecord(item);
       if (!seenIds.has(norm.id)) {
@@ -161,12 +187,10 @@ class FeedbackService {
         combined.push(norm);
       }
     }
-
     return combined.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   async submitFeedback(input: FeedbackSubmissionInput): Promise<NormalizedFeedbackRecord> {
-    // Hard in-flight guard prevents duplicate submissions from rapid clicks or race conditions
     if (this.inFlightPromise) {
       return this.inFlightPromise;
     }
@@ -178,84 +202,67 @@ class FeedbackService {
         throw new Error(msg);
       }
 
-      const payload = buildSanitizedFirestorePayload(input);
-      const modeInfo = this.getStorageModeInfo();
+      const body = buildApiSubmissionBody(input);
+      const apiBase = resolveApiBaseUrl();
 
-      // 1. Firestore path (Local Emulator OR authorized live Firestore)
-      if (modeInfo.mode === 'firestore-emulator' || modeInfo.mode === 'firestore-live') {
-        const db = getFirebaseDb();
-        const auth = getFirebaseAuth();
-        if (!db || !auth) {
-          throw new Error('Firebase Firestore is not initialized. Please check your configuration.');
-        }
-        if (!auth.currentUser) {
-          throw new Error('Please sign in with your EleFit account to submit feedback.');
-        }
-
-        const effectiveUserId = payload.isAnonymous ? null : auth.currentUser.uid;
-        const firestoreDocData = {
-          ...payload,
-          userId: effectiveUserId,
-          createdAt: serverTimestamp(),
-        };
-
-        let createdDocId: string;
+      if (apiBase) {
+        const token = await getVerifiedBearerToken();
+        let response: Response;
         try {
-          if (!payload.isAnonymous && effectiveUserId) {
-            // Deterministic doc ID enforces server-side duplicate prevention via Firestore Rules
-            createdDocId = `${payload.challengeId}__${effectiveUserId}__${payload.surveyVersion}`;
-            const targetRef = doc(db, FIRESTORE_COLLECTIONS.feedback, createdDocId);
-            await setDoc(targetRef, firestoreDocData);
-          } else {
-            // Random auto-ID ensures zero UID correlation for anonymous responses
-            const ref = await addDoc(
-              collection(db, FIRESTORE_COLLECTIONS.feedback),
-              firestoreDocData,
-            );
-            createdDocId = ref.id;
-          }
-        } catch (err) {
-          const code =
-            typeof err === 'object' && err !== null && 'code' in err
-              ? String((err as { code: unknown }).code)
-              : '';
-          if (code === 'permission-denied') {
-            throw new Error(
-              payload.isAnonymous
-                ? 'Unable to save anonymous feedback. Please sign in to submit feedback, or verify Firestore rules are deployed.'
-                : 'Unable to save feedback. You may have already submitted feedback for this challenge, or your session needs to sign in again.',
-            );
-          }
-          throw err instanceof Error
-            ? err
-            : new Error('Unable to save feedback to Firebase right now. Please try again.');
-        }
-
-        return normalizeRawFeedbackRecord(
-          {
-            ...payload,
-            userId: effectiveUserId,
-            id: createdDocId,
-            createdAt: new Date().toISOString(),
-            storageTarget:
-              modeInfo.mode === 'firestore-emulator' ? 'firestore-emulator' : 'firestore',
-          },
-          createdDocId,
-        );
-      }
-
-      // 2. Local Dev Sandbox (strictly isolated from production `getfit-with-elefit`)
-      const existing = this.readLocalKey(DEV_SANDBOX_STORAGE_KEY);
-      if (!payload.isAnonymous && payload.userId) {
-        const deterministicId = `${payload.challengeId}__${payload.userId}__${payload.surveyVersion}`;
-        const alreadySubmitted = existing.some((r) => r.id === deterministicId);
-        if (alreadySubmitted) {
+          response = await fetch(`${apiBase}/api/feedback`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(body),
+          });
+        } catch {
           throw new Error(
-            'Feedback for this challenge has already been submitted from this account.',
+            'Unable to reach the feedback server right now. Your answers have been preserved — please retry.',
           );
         }
+
+        const parsed = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const serverMsg =
+            typeof parsed.error === 'string' && parsed.error.trim() ? parsed.error.trim() : null;
+          if (response.status === 409) {
+            throw new Error(
+              serverMsg ?? 'Feedback for this challenge has already been submitted from this account.',
+            );
+          }
+          if (response.status === 401) {
+            throw new Error(
+              serverMsg ?? 'Your session has expired. Please sign in again and retry.',
+            );
+          }
+          throw new Error(
+            serverMsg ?? 'Unable to save your feedback right now. Your answers have been preserved — please retry.',
+          );
+        }
+
+        return normalizeRawFeedbackRecord({
+          ...(parsed as Record<string, unknown>),
+          storageTarget: 'postgres-api',
+        });
+      }
+
+      if (!import.meta.env.DEV) {
+        throw new Error('Feedback service is not configured. Please contact EleFit support.');
+      }
+
+      // Isolated local dev sandbox fallback when VITE_API_BASE_URL is omitted in dev
+      const existing = this.readLocalKey(DEV_SANDBOX_STORAGE_KEY);
+      const authUid = getFirebaseAuth()?.currentUser?.uid ?? input.userId;
+      if (!body.isAnonymous && authUid) {
+        const deterministicId = `${body.challengeId}__${authUid}__${body.surveyVersion}`;
+        if (existing.some((r) => r.id === deterministicId)) {
+          throw new Error('Feedback for this challenge has already been submitted from this account.');
+        }
         const devRecord = {
-          ...payload,
+          ...body,
+          userId: authUid,
           id: deterministicId,
           createdAt: new Date().toISOString(),
           storageTarget: 'local-dev-sandbox',
@@ -265,18 +272,18 @@ class FeedbackService {
         return normalizeRawFeedbackRecord(devRecord, deterministicId);
       }
 
-      const randomId = `fb-anon-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      const anonId = `anon_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       const anonRecord = {
-        ...payload,
+        ...body,
         userId: null,
         testimonialConsent: false,
-        id: randomId,
+        id: anonId,
         createdAt: new Date().toISOString(),
         storageTarget: 'local-dev-sandbox',
       };
       existing.unshift(anonRecord);
       this.writeLocalKey(DEV_SANDBOX_STORAGE_KEY, existing);
-      return normalizeRawFeedbackRecord(anonRecord, randomId);
+      return normalizeRawFeedbackRecord(anonRecord, anonId);
     };
 
     this.inFlightPromise = execute().finally(() => {
@@ -286,12 +293,6 @@ class FeedbackService {
     return this.inFlightPromise;
   }
 
-  /**
-   * Fetches feedback analytics for authorized administrators.
-   * - Reads Firestore `challengeFeedback` when admin is authenticated & emulator/live Firestore is active.
-   * - Never exposes feedback reads to non-admin users.
-   * - Preserves legacy v1 documents alongside `fall2026_v2` records.
-   */
   async getFeedbackAnalytics(
     filters?: FeedbackFilterOptions,
     options?: { isAdmin?: boolean },
@@ -300,71 +301,122 @@ class FeedbackService {
       throw new Error('Administrator authorization is required to view feedback analytics.');
     }
 
-    const modeInfo = this.getStorageModeInfo();
-    const recordsById = new Map<string, NormalizedFeedbackRecord>();
-    let loadError: string | null = null;
+    const apiBase = resolveApiBaseUrl();
 
-    // Read Firestore `challengeFeedback` when Firestore is initialized (emulator or live)
-    const db = getFirebaseDb();
-    if (db && (modeInfo.mode === 'firestore-emulator' || modeInfo.mode === 'firestore-live')) {
+    if (apiBase) {
       try {
-        const q = query(
-          collection(db, FIRESTORE_COLLECTIONS.feedback),
-          orderBy('createdAt', 'desc'),
-        );
-        const snap = await getDocs(q);
-        for (const docSnap of snap.docs) {
-          const norm = normalizeRawFeedbackRecord(
-            {
-              ...docSnap.data(),
-              id: docSnap.id,
-              storageTarget:
-                modeInfo.mode === 'firestore-emulator' ? 'firestore-emulator' : 'firestore',
-            },
-            docSnap.id,
-          );
-          recordsById.set(norm.id, norm);
+        const token = await getVerifiedBearerToken();
+        const qs = buildFilterQueryString(filters);
+        const response = await fetch(`${apiBase}/api/admin/feedback${qs}`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const parsed = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const msg =
+            typeof parsed.error === 'string'
+              ? parsed.error
+              : `Unable to load feedback analytics (HTTP ${response.status}).`;
+          return {
+            ...computeFeedbackAnalytics([], filters),
+            loadError: msg,
+          };
         }
+
+        const rawRecords = Array.isArray(parsed.records) ? parsed.records : [];
+        const normalized = rawRecords.map((r: Record<string, unknown>, i: number) =>
+          normalizeRawFeedbackRecord(r, `pg-${i}`),
+        );
+        return {
+          ...computeFeedbackAnalytics(normalized, filters),
+          loadError: null,
+        };
       } catch (err) {
-        console.error('[feedbackService] Failed to load feedback from Firestore', err);
-        loadError =
-          err instanceof Error
-            ? `Unable to load feedback from Firestore: ${err.message}`
-            : 'Unable to load feedback from Firestore.';
+        return {
+          ...computeFeedbackAnalytics([], filters),
+          loadError:
+            err instanceof Error
+              ? err.message
+              : 'Unable to reach the feedback backend API to load analytics.',
+        };
       }
     }
 
-    if (modeInfo.mode === 'local-dev-sandbox') {
-      // Read-only check of live Firestore if admin is signed in (never writes), plus local dev sandbox records
-      if (db) {
-        try {
-          const q = query(
-            collection(db, FIRESTORE_COLLECTIONS.feedback),
-            orderBy('createdAt', 'desc'),
-          );
-          const snap = await getDocs(q);
-          for (const docSnap of snap.docs) {
-            const norm = normalizeRawFeedbackRecord(
-              { ...docSnap.data(), id: docSnap.id, storageTarget: 'firestore' },
-              docSnap.id,
-            );
-            recordsById.set(norm.id, norm);
-          }
-        } catch {
-          // Expected if admin claims are not present or collection is restricted
-        }
-      }
-
-      for (const localRec of this.readAllLocalNormalized()) {
-        if (!recordsById.has(localRec.id)) {
-          recordsById.set(localRec.id, localRec);
-        }
-      }
+    if (import.meta.env.DEV) {
+      return computeFeedbackAnalytics(this.readAllLocalNormalized(), filters);
     }
 
     return {
-      ...computeFeedbackAnalytics(Array.from(recordsById.values()), filters),
-      loadError,
+      ...computeFeedbackAnalytics([], filters),
+      loadError: 'VITE_API_BASE_URL is not configured.',
+    };
+  }
+
+  /**
+   * Downloads filtered feedback export (CSV or Firestore-migration-ready JSON)
+   * directly from the authenticated admin-only backend endpoint.
+   */
+  async downloadAdminExport(
+    format: 'csv' | 'json',
+    filters?: FeedbackFilterOptions,
+    fallbackRecords?: NormalizedFeedbackRecord[],
+  ): Promise<{ blob: Blob; filename: string }> {
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const defaultFilename = `elefit-challenge-feedback-${dateStamp}.${format}`;
+    const apiBase = resolveApiBaseUrl();
+
+    if (apiBase) {
+      const token = await getVerifiedBearerToken();
+      const qs = buildFilterQueryString(filters, { format });
+      const response = await fetch(`${apiBase}/api/admin/feedback/export${qs}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const parsed = await response.json().catch(() => ({}));
+        throw new Error(
+          typeof parsed.error === 'string'
+            ? parsed.error
+            : `Export failed (HTTP ${response.status}).`,
+        );
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get('content-disposition') || '';
+      const match = disposition.match(/filename="([^"]+)"/i);
+      return { blob, filename: match?.[1] || defaultFilename };
+    }
+
+    // Local dev sandbox fallback
+    const records = fallbackRecords ?? this.readAllLocalNormalized();
+    if (format === 'json') {
+      const content = JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          source: 'local-dev-sandbox',
+          targetFirestoreCollection: 'challengeFeedback',
+          recordCount: records.length,
+          records,
+        },
+        null,
+        2,
+      );
+      return {
+        blob: new Blob([content], { type: 'application/json;charset=utf-8;' }),
+        filename: defaultFilename,
+      };
+    }
+
+    const csv = buildFeedbackCsv(records);
+    return {
+      blob: new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
+      filename: defaultFilename,
     };
   }
 
@@ -372,7 +424,6 @@ class FeedbackService {
     return getFirebaseEnvConfig()?.challengeId ?? DEFAULT_CHALLENGE_ID;
   }
 
-  /** Clears ONLY local dev sandbox test records (never touches Firestore or legacy records). */
   clearDevSandboxRecords(): void {
     if (!import.meta.env.DEV) return;
     try {

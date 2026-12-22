@@ -235,6 +235,34 @@ export function attachSubmitterProfiles(records, profileByKey) {
   });
 }
 
+function normalizeCsvText(value) {
+  const cleaned = String(value ?? '').replace(/\s+/g, ' ').trim();
+  return cleaned || '—';
+}
+
+function formatCsvDate(isoDate) {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return isoDate || '—';
+  return (
+    date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'UTC',
+    }) + ' UTC'
+  );
+}
+
+function formatCsvChallengeLabel(challengeId, challengeSlug) {
+  if (challengeId === 'ELBIyxIT0X3bGJC8Pzu9' || challengeSlug === 'fall-2026') {
+    return 'EleFit Thunder Challenge — Fall 2026';
+  }
+  return challengeSlug || challengeId || '—';
+}
+
 /**
  * Admin-only CSV export matching the frontend `buildFeedbackCsv` format.
  * Includes participant name and email for identified submissions only;
@@ -242,33 +270,32 @@ export function attachSubmitterProfiles(records, profileByKey) {
  */
 export function serializeFeedbackCsv(records) {
   const headers = [
-    'Submission Date (UTC)',
-    'Challenge ID',
-    'Survey Version',
-    'Privacy Mode',
-    'Submitted By Name',
-    'Submitted By Email',
-    'Challenge Rating (1-5)',
-    'Completion Status',
-    'Completion Barriers',
-    'Challenge Highlights',
+    '#',
+    'Submitted By',
+    'Email',
+    'Submitted Date',
+    'Challenge Rating',
     'App Rating',
-    'Improvement Areas',
-    'Would Recommend',
-    'New Year 2027 Interest',
-    'Preferred Challenge Types',
-    'Preferred Support',
+    'Completion Status',
+    'Recommend EleFit',
+    'New Year 2027',
     'Personal Achievement',
     'Written Feedback',
-    'Testimonial Contact Consent (Not Publication Permission)',
+    'Testimonial Contact',
+    'Enjoyed Most',
+    'Completion Barriers',
+    'App Improvements',
+    'Preferred Formats',
+    'Support Requested',
+    'Challenge',
   ];
 
-  const rows = records.map((r) => {
+  const rows = records.map((r, index) => {
     const appRatingCell = r.didNotUseApp
       ? 'Did not use app'
       : r.appRating !== null
-        ? String(r.appRating)
-        : '';
+        ? `${r.appRating} / 5`
+        : '—';
 
     const testimonialCell = r.isAnonymous
       ? 'No (Anonymous)'
@@ -279,34 +306,33 @@ export function serializeFeedbackCsv(records) {
     const submittedByName = r.isAnonymous
       ? 'Anonymous'
       : r.submitterName || 'Profile unavailable';
-    const submittedByEmail = r.isAnonymous ? '' : r.submitterEmail || '';
+    const submittedByEmail = r.isAnonymous ? '—' : r.submitterEmail || '—';
 
     return [
-      r.createdAt,
-      r.challengeId,
-      r.surveyVersion,
-      r.isAnonymous ? 'Anonymous' : 'Identified',
+      String(index + 1),
       submittedByName,
       submittedByEmail,
-      r.challengeRating !== null ? String(r.challengeRating) : '',
-      r.completionStatus ?? '',
-      r.completionBarriers.join('; '),
-      r.challengeHighlights.join('; '),
+      formatCsvDate(r.createdAt),
+      r.challengeRating !== null ? `${r.challengeRating} / 5` : '—',
       appRatingCell,
-      r.improvementAreas.join('; '),
-      r.wouldRecommend ?? '',
-      r.nextChallengeInterest ?? '',
-      r.preferredChallengeTypes.join('; '),
-      r.preferredSupport.join('; '),
-      r.personalAchievement,
-      r.writtenFeedback,
+      r.completionStatus ?? '—',
+      r.wouldRecommend ?? '—',
+      r.nextChallengeInterest ?? '—',
+      normalizeCsvText(r.personalAchievement),
+      normalizeCsvText(r.writtenFeedback),
       testimonialCell,
+      r.challengeHighlights.length > 0 ? r.challengeHighlights.join(' | ') : '—',
+      r.completionBarriers.length > 0 ? r.completionBarriers.join(' | ') : '—',
+      r.improvementAreas.length > 0 ? r.improvementAreas.join(' | ') : '—',
+      r.preferredChallengeTypes.length > 0 ? r.preferredChallengeTypes.join(' | ') : '—',
+      r.preferredSupport.length > 0 ? r.preferredSupport.join(' | ') : '—',
+      formatCsvChallengeLabel(r.challengeId, r.challengeSlug),
     ]
       .map(escapeCsvCell)
       .join(',');
   });
 
-  return [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+  return '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   Calendar,
   Download,
   EyeOff,
+  FileText,
   Filter,
   MessageSquareHeart,
   RotateCcw,
@@ -35,6 +36,7 @@ import {
   type NormalizedFeedbackRecord,
 } from '../../data/feedbackSurveyConfig';
 import { feedbackService } from '../../services';
+import { exportFeedbackPdfReport } from '../../utils/feedbackPdfExport';
 import { StatCard } from '../ui/StatCard';
 import { SectionCard } from '../ui/SectionCard';
 import { EmptyState, ErrorState } from '../ui/StateViews';
@@ -170,16 +172,29 @@ export function AdminFeedbackDashboard({
     setEndDate('');
   };
 
-  const [exportingFormat, setExportingFormat] = useState<'csv' | 'json' | null>(null);
+  const [exportingFormat, setExportingFormat] = useState<'csv' | 'pdf' | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  const handleExport = async (format: 'csv' | 'json') => {
+  const handleExport = async (format: 'csv' | 'pdf') => {
     if (!canExportCsv || analytics.records.length === 0 || exportingFormat) return;
     setExportError(null);
     setExportingFormat(format);
     try {
+      if (format === 'pdf') {
+        const challengeLabel =
+          challengeFilter === 'all'
+            ? 'All Challenges'
+            : availableChallenges.find((c) => c.id === challengeFilter)?.label;
+        exportFeedbackPdfReport({
+          analytics,
+          filters,
+          challengeLabel,
+        });
+        return;
+      }
+
       const { blob, filename } = await feedbackService.downloadAdminExport(
-        format,
+        'csv',
         filters,
         analytics.records,
       );
@@ -237,14 +252,14 @@ export function AdminFeedbackDashboard({
               </button>
               <button
                 type="button"
-                onClick={() => void handleExport('json')}
+                onClick={() => void handleExport('pdf')}
                 disabled={analytics.records.length === 0 || exportingFormat !== null}
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-[#111619] transition hover:border-[#111619] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Download className="h-3.5 w-3.5" />
-                {exportingFormat === 'json'
-                  ? 'Exporting JSON...'
-                  : `Export JSON (${analytics.records.length})`}
+                <FileText className="h-3.5 w-3.5" />
+                {exportingFormat === 'pdf'
+                  ? 'Exporting PDF...'
+                  : `Export PDF (${analytics.records.length})`}
               </button>
             </>
           )}

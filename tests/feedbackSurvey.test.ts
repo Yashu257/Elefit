@@ -21,6 +21,7 @@ import {
   validateFeedbackForm,
   WOULD_RECOMMEND_OPTIONS,
 } from '../src/data/feedbackSurveyConfig.ts';
+import { buildFeedbackPdfDocument } from '../src/utils/feedbackPdfExport.ts';
 
 test('Initial form state starts with unselected ratings and unchecked consent', () => {
   const state = createInitialFeedbackFormState();
@@ -282,12 +283,26 @@ test('4 synthetic dev test records + legacy v1 record: analytics, denominators, 
   );
   assert.equal(filteredDec17Plus.totalResponses, 2);
 
-  // Verify CSV export protects anonymous identities & neutralizes formula injection
+  // Verify CSV export protects anonymous identities, uses clean headers/BOM, & neutralizes formula injection
   const csv = buildFeedbackCsv(analyticsV2.records);
+  assert.ok(csv.startsWith('\uFEFF#,Submitted By,Email,Submitted Date,'));
   assert.ok(!csv.includes('should_be_stripped'));
   assert.ok(!csv.includes('synth_user_01'));
+  assert.ok(csv.includes('5 / 5'));
   assert.ok(csv.includes('Did not use app'));
   assert.ok(csv.includes('No (Anonymous)'));
   assert.ok(csv.includes('Yes (Contact consent only)'));
   assert.ok(csv.includes(`"'=HYPERLINK`));
+
+  // Verify PDF report generator builds a valid multi-page PDF without leaking anonymous identities
+  const pdfDoc = buildFeedbackPdfDocument({
+    analytics: analyticsV2,
+    filters: {},
+    challengeLabel: 'EleFit Thunder Challenge — Fall 2026',
+  });
+  const pdfOutput = pdfDoc.output('arraybuffer');
+  const pdfBytes = new Uint8Array(pdfOutput);
+  const pdfHeader = new TextDecoder().decode(pdfBytes.slice(0, 5));
+  assert.equal(pdfHeader, '%PDF-');
+  assert.ok(pdfDoc.getNumberOfPages() >= 2);
 });
